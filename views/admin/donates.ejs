@@ -1,0 +1,62 @@
+<%- include('../partials/admin_header', {title: title, active: active}) %>
+
+<h1 class="mt-0 flex items-center gap-2"><%- icon('money', 'icon text-accent-400') %> مدیریت دونیت‌ها</h1>
+
+<div class="card">
+  <form method="GET" class="flex">
+    <input type="text" name="search" placeholder="جستجو بر اساس نام کاربری یا کد تراکنش..." value="<%= search %>">
+    <input type="hidden" name="per_page" value="<%= perPage %>">
+    <button type="submit" class="btn"><%- icon('search', 'icon-sm') %></button>
+    <% if (search) { %><a href="?per_page=<%= perPage %>" class="btn secondary flex items-center gap-1"><%- icon('close', 'icon-sm') %> پاک کردن</a><% } %>
+    <select name="per_page" onchange="this.form.submit()">
+      <% perPageOptions.forEach(function(o){ %><option value="<%= o %>" <%= perPage==o?'selected':'' %>><%= o %></option><% }) %>
+    </select>
+  </form>
+</div>
+
+<div class="card table-scroll">
+  <table>
+    <thead>
+      <tr><th>ID</th><th>کد تراکنش</th><th>نام کاربری</th><th>مبلغ</th><th>مبلغ عددی</th><th>تاریخ کامل</th><th>وضعیت</th><th>تاریخ دونیت</th><th>ثبت شده در</th><th>عملیات</th></tr>
+    </thead>
+    <tbody>
+      <% if (!donates.length) { %>
+        <tr><td colspan="10" class="muted" style="text-align:center;">رکوردی یافت نشد.</td></tr>
+      <% } %>
+      <% donates.forEach(function(d){ %>
+        <tr>
+          <td><%= d.id %></td>
+          <td><%= d.transaction_id %></td>
+          <td><%= d.username || '-' %></td>
+          <td><%= d.amount || '-' %></td>
+          <td><%= Number(d.amount_numeric).toLocaleString('fa-IR') %></td>
+          <td><%= d.full_datetime || '-' %></td>
+          <td><span class="badge <%= d.is_read ? 'green':'gold' %>"><%= d.is_read ? 'خوانده شده':'خوانده نشده' %></span></td>
+          <td><%= d.donated_at || '-' %></td>
+          <td><%= d.created_at %></td>
+          <td class="flex">
+            <form method="POST" action="<%= adminBase %>/donates/toggle-read">
+              <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+              <input type="hidden" name="donate_id" value="<%= d.id %>">
+              <input type="hidden" name="is_read" value="<%= d.is_read ? 0 : 1 %>">
+              <button type="submit" class="btn small flex items-center gap-1 <%= d.is_read?'secondary':'' %>"><% if (d.is_read) { %><%- icon('x-circle', 'icon-sm') %> نشانه نخوانده<% } else { %><%- icon('check-circle', 'icon-sm') %> نشانه خوانده<% } %></button>
+            </form>
+            <form method="POST" action="<%= adminBase %>/donates/delete" onsubmit="return confirm('حذف شود؟');">
+              <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+              <input type="hidden" name="donate_id" value="<%= d.id %>">
+              <button type="submit" class="btn small danger"><%- icon('trash', 'icon-sm') %></button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+
+  <p class="muted">نمایش <%= donates.length %> از <%= totalRecords.toLocaleString('fa-IR') %> رکورد</p>
+  <%- include('../partials/pagination', {
+    page: page,
+    total_pages: totalPages,
+    buildUrl: function(p) { return '?page=' + p + '&per_page=' + perPage + '&search=' + encodeURIComponent(search); }
+  }) %>
+</div>
+<%- include('../partials/footer') %>

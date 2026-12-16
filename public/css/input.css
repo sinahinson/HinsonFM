@@ -1,0 +1,482 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'Vazir';
+  src: url('/public/assets/Vazir.woff') format('woff');
+  font-weight: normal;
+  font-display: swap;
+}
+
+@layer base {
+  html, body {
+    @apply bg-base-950 text-slate-200 font-sans;
+    background-image: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(245,197,24,.09), transparent), radial-gradient(ellipse 60% 50% at 100% 100%, rgba(245,197,24,.05), transparent);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3 { @apply text-accent-400 font-bold tracking-tight; }
+  h1 { @apply text-2xl mb-1; }
+  h2 { @apply text-xl mb-1; }
+  h3 { @apply text-lg mb-2; }
+  hr { @apply border-base-700; }
+  ::selection { @apply bg-accent-500/30; }
+  *:focus-visible { @apply outline-none ring-2 ring-accent-500/50; }
+
+  /* اسکرول‌بار نازک و هماهنگ با تم */
+  * { scrollbar-width: thin; scrollbar-color: theme('colors.base.600') transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { @apply bg-base-600 rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-accent-600; }
+}
+
+@layer components {
+  /* ---------------- آیکون‌های خطی (SVG) ---------------- */
+  .icon { @apply w-5 h-5 inline-block flex-shrink-0 align-[-0.125em]; }
+  .icon-sm { @apply w-4 h-4 inline-block flex-shrink-0 align-[-0.125em]; }
+  .icon-xs { @apply w-3.5 h-3.5 inline-block flex-shrink-0 align-[-0.1em]; }
+  .icon-lg { @apply w-6 h-6 inline-block flex-shrink-0; }
+  .icon-hero { @apply w-14 h-14 inline-block flex-shrink-0; }
+
+  /* ---------------- انیمیشن ورود ---------------- */
+  .page-enter { animation: fadeUp .45s ease both; }
+  .item-enter { animation: fadeUp .4s ease both; }
+  /* گذار نرم هنگام ناوبری SPA */
+  #pageContent.spa-leaving { opacity: 0; transform: translateY(6px); transition: opacity .15s ease, transform .15s ease; }
+  #pageContent.spa-entering { animation: fadeUp .35s ease both; }
+  .btn svg, .btn.secondary svg { @apply pointer-events-none; }
+  @media (prefers-reduced-motion: reduce) {
+    .page-enter, .item-enter, .chat-msg, .reaction-picker,
+    #pageContent.spa-entering, #pageContent.spa-leaving { animation: none !important; transition: none !important; }
+  }
+  .wrap { @apply max-w-6xl mx-auto px-4 pt-6 pb-24 md:pb-10; }
+  /* صفحه چت فول‌اسکرین — پر کردن ارتفاع باقی‌مانده بعد از topbar */
+  /* روی صفحه پیام‌رسان، body یک ستون فلکس تمام‌قد می‌شود تا چت دقیقاً فضای باقی‌مانده
+     زیر topbar را (بدون عدد ثابت) پر کند و در دسکتاپ کوچک به‌نظر نرسد. */
+  body[data-page="messenger"] { height: 100dvh; overflow: hidden; @apply flex flex-col; }
+  body[data-page="messenger"] .topbar { @apply flex-shrink-0; }
+  body[data-page="messenger"] #miniPlayerBar { @apply flex-shrink-0; }
+  .wrap[data-page="messenger"] { @apply max-w-full px-0 pt-0 pb-0 overflow-hidden flex-1 min-h-0; }
+
+  .topbar {
+    @apply sticky top-0 z-50 flex items-center justify-between gap-3
+           px-4 md:px-6 py-3 bg-base-900/90 backdrop-blur-md border-b border-base-700/70 shadow-card;
+  }
+  .topbar .brand { @apply flex items-center gap-2 font-bold text-accent-400 text-lg; }
+  .nav-toggle {
+    @apply flex items-center justify-center w-9 h-9 rounded-lg border border-base-700/70
+           text-slate-400 bg-transparent cursor-pointer transition-all hover:text-accent-400 hover:border-accent-500/30;
+  }
+  .topbar nav {
+    display: none;
+    @apply flex-col absolute top-full right-0 left-0 z-50
+           bg-base-900 border-b border-base-700/70 shadow-card px-4 py-3 gap-1;
+  }
+  .topbar nav.open { display: flex; }
+  .topbar nav a {
+    @apply w-full inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-slate-400 border border-transparent
+           transition-all hover:text-accent-400 hover:border-accent-500/30 hover:bg-accent-500/5;
+  }
+  .topbar nav a.active { @apply text-accent-400 bg-accent-500/10 border-accent-500/30; }
+  @media (min-width: 769px) {
+    .nav-toggle { display: none; }
+    .topbar nav { display: flex; @apply flex-row flex-wrap static bg-transparent border-none shadow-none px-0 py-0; }
+    .topbar nav a { @apply w-auto; }
+  }
+
+  /* ---------------- کارت / کانتینر ---------------- */
+  .card {
+    @apply bg-base-900 border border-base-700/70 rounded-2xl p-5 md:p-6 mb-5 shadow-card
+           transition-all duration-200;
+  }
+
+  /* ---------------- فوتر ---------------- */
+  .site-footer {
+    @apply flex flex-wrap items-center justify-center gap-2 text-center text-xs text-slate-500
+           px-4 py-6 mt-4 border-t border-base-700/50;
+  }
+  .site-footer .foot-brand { @apply inline-flex items-center gap-1.5 text-accent-400 font-bold; }
+  .site-footer .foot-ver { @apply px-2 py-0.5 rounded-full bg-accent-500/10 text-accent-300 font-bold tracking-wide; }
+  .site-footer .foot-sep { @apply text-base-600; }
+  .site-footer .foot-link { @apply inline-flex items-center gap-1 text-slate-300 font-bold transition-colors hover:text-accent-400; }
+
+  /* ---------------- گرید ---------------- */
+  .grid { display: grid; @apply gap-4; }
+  .grid-2 { @apply grid-cols-1 sm:grid-cols-2; }
+  .grid-3 { @apply grid-cols-2 sm:grid-cols-3; }
+  .grid-4 { @apply grid-cols-2 sm:grid-cols-4; }
+
+  /* ---------------- صفحه‌ی تنظیمات حساب کاربری ---------------- */
+  .settings-grid { @apply grid grid-cols-1 lg:grid-cols-2 gap-4; }
+  .settings-card { @apply h-fit; }
+  .session-list { @apply flex flex-col gap-2.5; align-items: stretch; }
+  .session-item {
+    @apply flex items-center gap-3 p-3 rounded-xl border border-base-700/60 bg-base-800/40;
+  }
+  .session-item--current { @apply border-accent-500/40 bg-accent-500/5; }
+  .session-item-icon {
+    @apply flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center bg-accent-500/10 text-accent-400;
+  }
+  .session-item-body { @apply flex-1 min-w-0; }
+  .session-item-ua { @apply text-xs truncate; max-width: 320px; }
+
+  .stat {
+    @apply text-center p-4 rounded-xl bg-accent-500/5 border border-accent-500/15 flex flex-col items-center;
+  }
+  .stat .value { @apply text-xl font-bold text-accent-400; }
+  .stat .label { @apply text-slate-400 text-xs mt-1.5; }
+
+  /* ---------------- سربرگ پنل کاربری با آواتار ---------------- */
+  .panel-hero { @apply flex items-center gap-4 mb-5; }
+  .panel-hero-ava { @apply w-16 h-16 md:w-20 md:h-20 rounded-full object-cover border-2 border-accent-500/50 bg-base-800 flex-shrink-0; box-shadow: 0 0 20px -6px rgba(245,197,24,.4); }
+  .panel-hero-info { @apply min-w-0; }
+  .panel-hero-info h1 { @apply mb-0; }
+
+  /* ---------------- دکمه‌ها ---------------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg
+           font-bold text-sm text-base-950 cursor-pointer border-none
+           bg-gradient-to-br from-accent-400 to-accent-600
+           transition-all hover:shadow-glow hover:-translate-y-0.5 active:translate-y-0
+           disabled:opacity-40 disabled:pointer-events-none disabled:hover:translate-y-0;
+  }
+  .btn.secondary {
+    @apply bg-base-800 text-slate-200 border border-base-600 bg-none hover:shadow-none hover:border-accent-500/40 hover:text-accent-400;
+  }
+  .btn.danger {
+    @apply bg-gradient-to-br from-red-500 to-red-700 text-white;
+  }
+  .btn.small { @apply px-3 py-1.5 text-xs; }
+
+  /* ---------------- فرم‌ها ---------------- */
+  input:not([type=checkbox]):not([type=radio]), select, textarea {
+    @apply w-full px-3.5 py-2.5 rounded-lg bg-base-800 border border-base-600 text-slate-100
+           text-sm transition-colors placeholder:text-slate-500
+           focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20;
+  }
+  input[type=checkbox], input[type=radio] { @apply accent-accent-500 w-4 h-4; }
+  label { @apply block mb-1.5 text-accent-300/90 text-xs font-bold; }
+  .field { @apply mb-4; }
+
+  /* ---------------- جدول ---------------- */
+  table { @apply w-full border-collapse text-sm; }
+  th, td { @apply py-2.5 px-2 text-right border-b border-base-700/60; }
+  th { @apply text-accent-400 whitespace-nowrap font-bold text-xs; }
+  tbody tr { @apply transition-colors hover:bg-accent-500/5; }
+  .table-scroll { @apply overflow-x-auto; }
+
+  /* ---------------- بج / نشان ---------------- */
+  .badge { @apply inline-block px-2.5 py-0.5 rounded-full text-xs font-bold; }
+  .badge.green { @apply bg-emerald-500/15 text-emerald-400; }
+  .badge.red { @apply bg-red-500/15 text-red-400; }
+  .badge.gold { @apply bg-accent-500/15 text-accent-400; }
+
+  /* ---------------- پیام هشدار ---------------- */
+  .alert { @apply px-4 py-3 rounded-lg mb-4 text-sm border-r-4; }
+  .alert.error { @apply bg-red-500/10 border-red-500 text-red-300; }
+  .alert.success { @apply bg-emerald-500/10 border-emerald-500 text-emerald-300; }
+  .alert.info { @apply bg-accent-500/10 border-accent-500 text-accent-300 border-dashed; }
+
+  /* ---------------- صفحه‌بندی قدیمی (پشتیبان) ---------------- */
+  .pagination { @apply flex gap-1.5 flex-wrap mt-4; }
+  .pagination a, .pagination span { @apply px-3 py-1.5 rounded-lg bg-base-800 text-sm; }
+  .pagination a:hover { @apply bg-accent-500/15 text-accent-400; }
+  .pagination .active { @apply bg-accent-500 text-base-950 font-bold; }
+
+  /* ---------------- صفحه‌بندی حرفه‌ای فشرده ---------------- */
+  .pager { @apply flex items-center gap-1.5 flex-wrap mt-5; }
+  .pager-btn { @apply px-3.5 py-2 rounded-lg bg-base-800 border border-base-600 text-sm transition-colors; }
+  .pager-btn:hover:not(.disabled) { @apply bg-accent-500/15 text-accent-400 border-accent-500/30; }
+  .pager-btn.disabled { @apply opacity-30 pointer-events-none; }
+  .pager-numbers { @apply flex items-center gap-1; }
+  .pager-num { @apply min-w-[34px] text-center py-2 px-1 rounded-lg bg-base-800/60 text-sm; }
+  .pager-num:hover { @apply bg-accent-500/15 text-accent-400; }
+  .pager-num.active { @apply bg-accent-500 text-base-950 font-bold; }
+  .pager-ellipsis { @apply px-1 text-slate-500; }
+  .pager-jump { @apply flex items-center gap-1.5 ms-3; }
+  .pager-jump input { @apply w-[70px] py-1.5; }
+  .pager-summary { @apply text-slate-400 text-xs mt-2; }
+  @media (max-width: 640px) {
+    .pager { @apply justify-center; }
+    .pager-jump { @apply w-full justify-center ms-0 mt-2; }
+  }
+
+  /* ---------------- صفحه ورود/ثبت‌نام ---------------- */
+  .auth-page { @apply min-h-screen flex items-center justify-center p-5; }
+  .auth-box { @apply w-full max-w-md bg-base-900 border-2 border-accent-500/40 rounded-3xl p-8 md:p-10 shadow-[0_0_60px_-10px_rgba(224,165,38,.25)]; }
+  .auth-tabs { @apply flex gap-2 mb-6; }
+  .auth-tabs button {
+    @apply flex-1 py-2.5 rounded-lg border border-accent-500/25 bg-transparent text-slate-400 cursor-pointer text-sm font-bold transition-colors;
+  }
+  .auth-tabs button.active { @apply bg-accent-500 text-base-950; }
+  .otp-input { @apply text-center text-2xl tracking-[10px]; direction: ltr; }
+
+  .progress-track { @apply h-2.5 rounded-full bg-base-700 overflow-hidden; }
+  .progress-fill { @apply h-full bg-gradient-to-l from-accent-400 to-accent-600 transition-all; }
+
+  .donor-list, .topuser-list { @apply list-none p-0 m-0 flex flex-col gap-2; }
+  .donor-list li, .topuser-list li { @apply flex justify-between items-center px-3.5 py-2.5 rounded-lg bg-base-800/60; }
+  .topuser-link { @apply flex items-center gap-2 min-w-0 transition-colors hover:text-accent-400; }
+  .topuser-ava { @apply w-8 h-8 rounded-full object-cover bg-base-700 border border-accent-500/20 flex-shrink-0; margin:0; }
+  .topuser-name { @apply truncate; }
+  .rank-badge { @apply inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-extrabold text-base-900 align-[-0.15em] ms-0 me-1; }
+  .rank-badge.rank-1 { @apply bg-accent-400; box-shadow: 0 0 8px rgba(245,197,24,.5); }
+  .rank-badge.rank-2 { @apply bg-slate-300; }
+  .rank-badge.rank-3 { @apply bg-amber-700 text-slate-100; }
+
+  .radio-card { @apply flex items-center gap-3.5 p-4 rounded-xl bg-base-800/50 border border-accent-500/15; }
+  .radio-card .icon { @apply text-2xl; }
+  .radio-card .info { @apply flex-1; }
+  .radio-card .info h4 { @apply m-0 mb-1 text-slate-100 font-semibold; }
+
+  audio { @apply w-full mt-2.5; }
+
+  .modal-backdrop { @apply fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[100] p-5; }
+  .modal { @apply bg-base-900 border-2 border-accent-500/40 rounded-2xl p-6 max-w-lg w-full max-h-[85vh] overflow-y-auto shadow-card; }
+
+  /* ---------------- تبلیغ بعد از ورود (جذاب و متمایز از انانسمنت معمولی) ---------------- */
+  .ad-announcement-modal {
+    @apply text-center relative overflow-hidden;
+    border-image: linear-gradient(135deg, #f5c518, #ff8a00, #f5c518) 1;
+    background: radial-gradient(circle at 50% 0%, rgba(245,197,24,.12), transparent 60%), var(--tw-bg-opacity,1) rgb(26 29 38);
+  }
+  .ad-announcement-badge {
+    @apply inline-flex items-center gap-1.5 mx-auto mb-3 px-3 py-1 rounded-full text-xs font-bold;
+    background: linear-gradient(135deg, #f5c518, #ff8a00);
+    color: #1a1616;
+    animation: ad-badge-pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes ad-badge-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .ad-announcement-title { @apply text-xl font-extrabold mb-2; background: linear-gradient(135deg, #ffd23f, #f5c518); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .ad-announcement-body { @apply text-sm text-slate-300 leading-relaxed mb-5 whitespace-pre-wrap; }
+  .ad-announcement-actions { @apply flex flex-col items-center gap-2.5; }
+  .ad-announcement-cta {
+    @apply w-full justify-center text-base font-bold py-3;
+    background: linear-gradient(135deg, #f5c518, #ff8a00);
+    box-shadow: 0 6px 24px rgba(245,197,24,.35);
+    animation: ad-cta-glow 2.2s ease-in-out infinite;
+  }
+  @keyframes ad-cta-glow {
+    0%, 100% { box-shadow: 0 6px 24px rgba(245,197,24,.35); }
+    50% { box-shadow: 0 6px 30px rgba(245,197,24,.6); }
+  }
+  .ad-announcement-later { @apply bg-transparent border-none text-slate-500 text-xs cursor-pointer hover:text-slate-300 transition-colors; }
+
+  .flex { display: flex; @apply gap-2.5 items-center; }
+  .flex-between { display: flex; @apply justify-between items-center gap-2.5 flex-wrap; }
+  .muted { @apply text-slate-400; }
+  .mt-0 { margin-top: 0; }
+  .mb-0 { margin-bottom: 0; }
+
+  /* ---------------- پیام‌رسان (چت) — سبک تلگرام ---------------- */
+  .topic-card { @apply flex items-center gap-3 hover:border-accent-500/40 hover:-translate-y-0.5; }
+  .topic-ava { @apply w-12 h-12 rounded-2xl object-cover flex-shrink-0 bg-base-800; }
+  .topic-ava-emoji { @apply flex items-center justify-center text-2xl bg-accent-500/10 border border-accent-500/20; }
+  .topic-card-body { @apply flex-1 min-w-0; }
+  .topic-card-title-row { @apply flex items-center gap-1.5 min-w-0; }
+  .topic-card-title-row b { @apply flex-1 min-w-0 truncate; }
+  .topic-card-title-row .badge { @apply flex-shrink-0; }
+  .topic-card-desc { @apply muted; margin: 0; font-size: .85em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .chat-shell {
+    @apply flex flex-col bg-base-900 overflow-hidden relative;
+    height: 100%;
+  }
+  .chat-header {
+    @apply px-4 py-2.5 border-b border-base-700/70 flex items-center justify-between gap-2.5 flex-nowrap
+           bg-base-900/95 backdrop-blur-md sticky top-0 z-10;
+  }
+  .chat-header .chat-title { @apply flex items-center gap-2.5 min-w-0 flex-1; }
+  .chat-header .chat-title b { @apply min-w-0; }
+  .chat-header .chat-title-ava { @apply w-9 h-9 rounded-full flex items-center justify-center bg-accent-500/10 border border-accent-500/20 text-lg flex-shrink-0; }
+  .conn-status { @apply inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full whitespace-nowrap; }
+  .conn-status::before { content: ''; @apply w-2 h-2 rounded-full bg-current; }
+  .conn-status.connecting { @apply bg-accent-500/15 text-accent-400; }
+  .conn-status.connecting::before { @apply animate-pulse; }
+  .conn-status.connected { @apply bg-emerald-500/15 text-emerald-400; }
+  .conn-status.reconnecting { @apply bg-red-500/15 text-red-400; }
+  .conn-status.reconnecting::before { @apply animate-pulse; }
+  .conn-status.updating { @apply bg-sky-500/15 text-sky-400; }
+
+  .chat-pinned { @apply px-4 py-2 bg-accent-500/5 border-b border-accent-500/15 text-sm max-h-24 overflow-y-auto flex flex-col gap-1; }
+  .chat-pinned > div { @apply flex items-start gap-1.5; }
+
+  /* زمینه محو مثل تلگرام */
+  .chat-messages {
+    @apply flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-col gap-1.5 items-start;
+    overflow-x: hidden;
+    background-image: radial-gradient(circle at 20% 20%, rgba(245,197,24,.04), transparent 40%), radial-gradient(circle at 80% 80%, rgba(245,197,24,.03), transparent 40%);
+  }
+  .chat-msg { @apply flex flex-nowrap gap-2 items-end max-w-[85%] md:max-w-[70%] animate-msgIn min-w-0 self-start; }
+  .chat-msg.own { @apply self-end flex-row-reverse; }
+  /* پیام‌های پشت‌سر‌هم از یک نفر: آواتار فقط یک‌بار */
+  .chat-msg .avatar { @apply w-8 h-8 rounded-full object-cover flex-shrink-0 cursor-pointer bg-base-700 self-end; }
+  .chat-bubble {
+    @apply bg-base-800 border border-base-700/60 rounded-2xl px-3 py-2 relative min-w-0 overflow-hidden;
+    border-end-start-radius: .35rem;
+    max-width: 100%;
+  }
+  .chat-msg.own .chat-bubble {
+    @apply bg-gradient-to-br from-accent-500/20 to-accent-600/10 border-accent-500/30;
+    border-end-start-radius: 1rem;
+    border-end-end-radius: .35rem;
+  }
+  .chat-msg-head { @apply flex items-center gap-1.5 mb-0.5 text-xs; }
+  .chat-msg-head .uname { @apply font-bold cursor-pointer text-accent-400; }
+  .chat-msg.own .chat-msg-head { @apply flex-row-reverse; }
+  .chat-msg-time { @apply text-[10px] text-slate-500 mt-0.5 text-end; }
+  .chat-msg-content {
+    @apply whitespace-pre-wrap text-sm text-slate-100 leading-relaxed;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .chat-msg-actions { @apply flex gap-0.5 mt-1 flex-wrap opacity-0 transition-opacity; }
+  .chat-bubble:hover .chat-msg-actions { @apply opacity-100; }
+  @media (hover: none) { .chat-msg-actions { @apply opacity-100; } }
+  .chat-msg-actions button { @apply inline-flex items-center gap-1 bg-transparent border-none text-slate-500 cursor-pointer text-xs px-1.5 py-0.5 rounded transition-colors hover:text-accent-400 hover:bg-accent-500/10; }
+  .chat-reply-preview { @apply border-s-[3px] border-accent-500 ps-2 pe-1 py-1 mb-1.5 text-xs text-slate-400 overflow-hidden rounded bg-base-950/40; }
+  .chat-reply-uname { @apply block text-accent-400 text-[11px] font-bold; }
+  .chat-reply-text { @apply truncate; }
+
+  /* پیش‌نمایش پاسخ بالای نوار ارسال (مثل تلگرام) */
+  .reply-preview-box { @apply border-t border-base-700/70 bg-base-900/95 backdrop-blur-md flex-shrink-0; }
+  .reply-preview-inner { @apply flex items-center gap-2 px-3.5 py-2; }
+  .reply-preview-inner > .icon-xs { @apply text-accent-400 flex-shrink-0; }
+  .reply-preview-body { @apply flex-1 min-w-0 border-s-[3px] border-accent-500 ps-2; }
+  .reply-preview-uname { @apply block text-accent-400 text-xs; }
+  .reply-preview-text { @apply text-xs text-slate-400 truncate; }
+  .reply-preview-close { @apply bg-transparent border-none text-slate-400 cursor-pointer opacity-70 hover:opacity-100 flex-shrink-0; }
+
+  /* ---------------- نوار پیشرفت آپلود فایل/ویس ---------------- */
+  .upload-progress-box { @apply items-center gap-2.5 px-3.5 py-2 border-t border-base-700/70 bg-base-900/95 backdrop-blur-md flex-shrink-0; }
+  .upload-progress-icon { @apply text-accent-400 flex-shrink-0; }
+  .upload-progress-body { @apply flex-1 min-w-0; }
+  .upload-progress-label { @apply text-xs text-slate-400 mb-1; }
+  .upload-progress-track { @apply w-full h-1.5 rounded-full bg-base-700/70 overflow-hidden; }
+  .upload-progress-fill { @apply h-full bg-accent-500 rounded-full; transition: width .15s linear; }
+  .upload-progress-pct { @apply text-xs text-accent-400 font-bold flex-shrink-0 w-10 text-center; }
+  .upload-progress-cancel { @apply bg-transparent border-none text-slate-400 cursor-pointer opacity-70 hover:opacity-100 hover:text-red-400 flex-shrink-0; }
+
+  /* ---------------- پلیر سفارشی ویس/صدا (شبیه تلگرام) ---------------- */
+  .voice-player { @apply flex items-center gap-2.5 max-w-full py-1; width: 220px; min-width: 0; }
+  .voice-play-btn {
+    @apply flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center border-none cursor-pointer
+           bg-accent-500 text-base-950 transition-transform;
+  }
+  .voice-play-btn:hover { @apply scale-105; }
+  .voice-player.playing .voice-play-btn { @apply bg-accent-400; }
+  .voice-body { @apply flex-1 min-w-0; }
+  .voice-filename { @apply text-xs text-slate-300 mb-1 truncate; }
+  .voice-track { @apply w-full h-1.5 rounded-full bg-base-700/70 cursor-pointer overflow-hidden; }
+  .voice-track-fill { @apply h-full bg-accent-400 rounded-full; width: 0%; transition: width .1s linear; }
+  .voice-time { @apply text-[11px] text-slate-400 flex-shrink-0 tabular-nums; min-width: 32px; }
+
+  .rank-tag { @apply inline-block px-2 py-0.5 rounded-full text-[11px] font-bold; }
+
+  .chat-input-bar { @apply p-2.5 border-t border-base-700/70 flex gap-2 items-end bg-base-900/95 backdrop-blur-md flex-shrink-0; }
+  .chat-input-bar textarea { @apply resize-none max-h-28 rounded-2xl; }
+  .chat-input-bar .icon-btn {
+    @apply bg-base-800 border border-base-600 rounded-full w-10 h-10 flex-shrink-0 cursor-pointer text-slate-300
+           flex items-center justify-center transition-all hover:border-accent-500/40 hover:text-accent-400 active:scale-90;
+  }
+  .chat-input-bar .send-btn {
+    @apply w-11 h-11 rounded-full p-0 flex-shrink-0 flex items-center justify-center active:scale-90;
+  }
+  .chat-input-bar .icon-btn.recording { @apply bg-red-600 border-red-600 text-white animate-pulse; }
+
+  .chat-attachment audio, .chat-attachment video { @apply w-full max-w-[340px] rounded-xl mt-1 block bg-black; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+  .chat-attachment img { @apply w-full max-w-[340px] max-h-[420px] object-contain rounded-xl cursor-pointer block mt-1; }
+
+  /* ---------------- placeholder لود‌تنبل رسانه (مثل تلگرام: تا کلیک نکنی لود نمی‌شه) ---------------- */
+  .media-placeholder {
+    @apply relative flex flex-col items-center justify-center gap-1.5 w-full max-w-[280px] rounded-xl mt-1 cursor-pointer select-none;
+    aspect-ratio: 4 / 3;
+    background: linear-gradient(135deg, rgba(245,197,24,.08), rgba(255,255,255,.03));
+    border: 1px solid rgba(245,197,24,.18);
+    transition: filter .15s;
+  }
+  .media-placeholder:hover { filter: brightness(1.12); }
+  .media-placeholder-icon {
+    @apply flex items-center justify-center w-11 h-11 rounded-full bg-accent-500 text-base-950;
+  }
+  .media-placeholder-icon--play svg { margin-inline-start: 2px; }
+  .media-placeholder-size { @apply text-[11px] text-slate-400 tabular-nums; }
+  .typing-indicator { @apply px-4 py-1 text-xs text-accent-400/80 min-h-[22px] italic; }
+
+  .reaction-bar { @apply flex flex-wrap gap-1 mt-1.5; }
+  .reaction-pill {
+    @apply border border-base-600 bg-base-800/70 text-slate-200 rounded-full px-2.5 py-0.5 text-xs cursor-pointer inline-flex items-center gap-1 transition-all hover:-translate-y-0.5;
+  }
+  .reaction-pill:hover { @apply border-accent-500/50; }
+  .reaction-pill.mine { @apply bg-accent-500/20 border-accent-500 text-accent-400 font-bold; }
+  .reaction-pill.add { @apply opacity-60 hover:opacity-100; }
+  .reaction-pill.add svg { @apply w-4 h-4; }
+  .reaction-pill.star {
+    @apply bg-gradient-to-br from-accent-500/25 to-orange-500/15 border-accent-500 font-bold text-[13px] px-3 shadow-glow;
+    animation: starGlow 2.2s infinite;
+  }
+  .reaction-pill.star svg { @apply w-3.5 h-3.5 text-accent-400; fill: currentColor; }
+  .reaction-pill.star.mine { box-shadow: 0 0 18px rgba(245,197,24,.65); }
+  @keyframes starGlow {
+    0%, 100% { box-shadow: 0 0 8px rgba(245,197,24,.3); }
+    50% { box-shadow: 0 0 18px rgba(245,197,24,.6); }
+  }
+
+  .reaction-picker {
+    @apply absolute bg-base-900 border border-accent-500 rounded-2xl p-2 flex gap-1.5 flex-wrap max-w-[220px] z-50 shadow-card animate-popIn;
+  }
+  .reaction-picker button { @apply text-xl bg-transparent border-none cursor-pointer p-1 rounded-lg transition-transform hover:scale-125 hover:bg-accent-500/15; }
+  .reaction-picker .star-option svg { @apply w-6 h-6 text-accent-400; fill: currentColor; }
+
+  .scroll-bottom-btn {
+    @apply absolute bottom-20 left-4 z-20 w-10 h-10 rounded-full bg-base-800 border border-accent-500/40
+           flex items-center justify-center text-accent-400 shadow-card cursor-pointer
+           transition-all hover:bg-accent-500/20;
+  }
+  .scroll-bottom-badge {
+    @apply absolute -top-1 -right-1 w-5 h-5 rounded-full bg-accent-500 text-base-950 text-[10px] font-bold flex items-center justify-center;
+  }
+
+  .toast {
+    @apply fixed bottom-8 left-1/2 -translate-x-1/2 bg-base-900 border border-accent-500 px-6 py-3 rounded-xl text-accent-400 z-[999] shadow-card;
+  }
+
+  /* ---------------- پلیر پایدار رادیو (mini player) ----------------
+     مثل پلیرهای موزیک موبایل، درست زیر هدر می‌چسبد (نه بالای هدر و نه شناور روی محتوا) */
+  #miniPlayerBar {
+    @apply sticky z-40 bg-base-900/95 backdrop-blur-md border-b-2 border-accent-500
+           px-4 py-2.5 items-center gap-3 shadow-card;
+    top: var(--topbar-h, 60px);
+    display: none;
+  }
+  .mp-icon {
+    @apply relative flex items-center justify-center text-base-950 flex-shrink-0 rounded-full w-9 h-9;
+    background: linear-gradient(135deg, #ffd23f, #d4a017);
+  }
+  .mp-eq { @apply absolute inset-0 flex items-end justify-center gap-[2px] rounded-full bg-base-950/70 opacity-0 transition-opacity; }
+  .mp-eq.active { @apply opacity-100; }
+  .mp-eq span { @apply w-[2.5px] bg-accent-400 rounded-full; animation: mp-eq-bounce 0.9s ease-in-out infinite; height: 4px; }
+  .mp-eq span:nth-child(1) { animation-delay: -0.6s; }
+  .mp-eq span:nth-child(2) { animation-delay: -0.3s; }
+  .mp-eq span:nth-child(3) { animation-delay: -0.9s; }
+  .mp-eq span:nth-child(4) { animation-delay: -0.15s; }
+  @keyframes mp-eq-bounce { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+
+  .mp-info { @apply flex-1 min-w-0; }
+  .mp-title { @apply text-accent-400 font-bold whitespace-nowrap overflow-hidden text-ellipsis text-sm; }
+  .mp-status { @apply flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5; }
+  .mp-status-dot { @apply inline-block w-1.5 h-1.5 rounded-full flex-shrink-0; background: #64748b; }
+  .mp-status-dot--connecting { background: #fbbf24; animation: mp-dot-pulse 1s ease-in-out infinite; }
+  .mp-status-dot--live { background: #ef4444; animation: mp-dot-pulse 1.4s ease-in-out infinite; }
+  .mp-status-dot--paused { background: #64748b; }
+  .mp-status-dot--error { background: #f87171; }
+  .mp-status-dot--idle { background: #64748b; }
+  @keyframes mp-dot-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(1.25); } }
+
+  #miniPlayerBar button { @apply bg-transparent border-none text-slate-200 cursor-pointer hover:text-accent-400 transition-colors flex items-center; }
+  #miniPlayerBar button:disabled { @apply opacity-40 cursor-not-allowed; }
+  #mpRetryBtn { @apply text-amber-400; }
+}
+

@@ -1,0 +1,34 @@
+<%
+// ورودی‌های مورد انتظار: page, total_pages, buildUrl (تابعی که به ازای شماره صفحه، URL می‌سازد)
+// این کامپوننت برای هزاران صفحه هم مناسبه (بر خلاف لیست کردن تمام شماره صفحات)
+function pageWindow(cur, total) {
+  const set = new Set([1, total, cur, cur - 1, cur + 1, cur - 2, cur + 2]);
+  return [...set].filter(p => p >= 1 && p <= total).sort((a, b) => a - b);
+}
+const pages = pageWindow(page, total_pages);
+%>
+<% if (total_pages > 1) { %>
+<div class="pager">
+  <a href="<%= buildUrl(1) %>" class="pager-btn <%= page===1 ? 'disabled' : '' %>" title="اولین صفحه">« ابتدا</a>
+  <a href="<%= buildUrl(Math.max(1, page-1)) %>" class="pager-btn <%= page===1 ? 'disabled' : '' %>">‹ قبلی</a>
+
+  <div class="pager-numbers">
+    <% let prev = 0; %>
+    <% pages.forEach(function(p){ %>
+      <% if (prev && p - prev > 1) { %><span class="pager-ellipsis">…</span><% } %>
+      <a href="<%= buildUrl(p) %>" class="pager-num <%= p===page ? 'active' : '' %>"><%= p.toLocaleString('fa-IR') %></a>
+      <% prev = p; %>
+    <% }) %>
+  </div>
+
+  <a href="<%= buildUrl(Math.min(total_pages, page+1)) %>" class="pager-btn <%= page===total_pages ? 'disabled' : '' %>">بعدی ›</a>
+  <a href="<%= buildUrl(total_pages) %>" class="pager-btn <%= page===total_pages ? 'disabled' : '' %>" title="آخرین صفحه">انتها »</a>
+
+  <form class="pager-jump" onsubmit="event.preventDefault(); var p=parseInt(this.p.value,10); if(p>=1 && p<=<%= total_pages %>) window.location.href = <%- jsonAttr(buildUrl('__P__')) %>.replace('__P__', p);">
+    <span class="muted" style="font-size:.8em;">رفتن به صفحه:</span>
+    <input type="number" name="p" min="1" max="<%= total_pages %>" placeholder="<%= page %>" style="width:70px; padding:6px;">
+    <button type="submit" class="btn small secondary">برو</button>
+  </form>
+</div>
+<p class="muted pager-summary">صفحه <%= page.toLocaleString('fa-IR') %> از <%= total_pages.toLocaleString('fa-IR') %></p>
+<% } %>

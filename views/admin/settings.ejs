@@ -1,0 +1,245 @@
+<%- include('../partials/admin_header', {title: title, active: active}) %>
+
+<h1 class="mt-0 flex items-center gap-2"><%- icon('clipboard', 'icon text-accent-400') %> تنظیمات سایت</h1>
+<% if (flash_success) { %><div class="alert success flex items-center gap-2"><%- icon('check-circle', 'icon-sm') %> <%= flash_success %></div><% } %>
+<% if (flash_error) { %><div class="alert error flex items-center gap-2"><%- icon('info', 'icon-sm') %> <%= flash_error %></div><% } %>
+
+<div class="card">
+  <h3 class="flex items-center gap-2"><%- icon('cog', 'icon-sm') %> تنظیمات عمومی</h3>
+  <p class="muted" style="margin-top:-8px;">این تنظیمات بلافاصله و بدون نیاز به رفرش روی سایت (حتی برای کاربرانی که همین الان صفحه را باز دارند) اعمال می‌شود.</p>
+  <form method="POST" action="<%= adminBase %>/settings/site-config" class="grid grid-2">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+
+    <div class="field">
+      <label><%- icon('tag', 'icon-sm') %> نام سایت</label>
+      <input type="text" name="site_name" maxlength="50" required value="<%= siteConfig.site_name %>">
+    </div>
+
+    <div class="field">
+      <label><%- icon('sparkles', 'icon-sm') %> ورژن سایت (در فوتر نمایش داده می‌شود)</label>
+      <input type="text" name="site_version" maxlength="20" placeholder="مثلاً V1.2.0" value="<%= siteConfig.site_version %>">
+    </div>
+
+    <div class="field flex">
+      <input type="hidden" name="registration_open" value="0">
+      <input type="checkbox" name="registration_open" value="1" id="registration_open" style="width:auto;" <%= siteConfig.registration_open ? 'checked' : '' %>>
+      <label for="registration_open" style="margin:0;" class="flex items-center gap-1"><%- icon('pencil', 'icon-sm') %> ثبت‌نام کاربران جدید باز باشد</label>
+    </div>
+
+    <div class="field flex">
+      <input type="hidden" name="shop_enabled" value="0">
+      <input type="checkbox" name="shop_enabled" value="1" id="shop_enabled" style="width:auto;" <%= siteConfig.shop_enabled ? 'checked' : '' %>>
+      <label for="shop_enabled" style="margin:0;" class="flex items-center gap-1"><%- icon('shop', 'icon-sm') %> فروشگاه امتیاز فعال باشد</label>
+    </div>
+
+    <div class="field flex">
+      <input type="hidden" name="captcha_enabled" value="0">
+      <input type="checkbox" name="captcha_enabled" value="1" id="captcha_enabled" style="width:auto;" <%= siteConfig.captcha_enabled ? 'checked' : '' %>>
+      <label for="captcha_enabled" style="margin:0;" class="flex items-center gap-1"><%- icon('note', 'icon-sm') %> کپچا برای ورود/ثبت‌نام فعال باشد</label>
+    </div>
+
+    <div class="field">
+      <label class="flex items-center gap-1"><%- icon('money', 'icon-sm') %> قیمت خرید ظرفیت کد معرف (امتیاز)</label>
+      <input type="number" name="shop_referral_price" min="0" max="1000000" value="<%= siteConfig.shop_referral_price %>">
+    </div>
+
+    <div class="field">
+      <label class="flex items-center gap-1"><%- icon('money', 'icon-sm') %> قیمت خرید ظرفیت نشست همزمان (امتیاز)</label>
+      <input type="number" name="shop_session_price" min="0" max="1000000" value="<%= siteConfig.shop_session_price %>">
+    </div>
+
+    <div class="field">
+      <label class="flex items-center gap-1"><%- icon('money', 'icon-sm') %> قیمت مشاهده محتوای ویژه (امتیاز)</label>
+      <input type="number" name="shop_content_price" min="0" max="1000000" value="<%= siteConfig.shop_content_price %>">
+    </div>
+
+    <div class="field">
+      <label class="flex items-center gap-1"><%- icon('pencil', 'icon-sm') %> قیمت باز کردن بایو پروفایل (امتیاز)</label>
+      <input type="number" name="shop_bio_price" min="0" max="1000000" value="<%= siteConfig.shop_bio_price %>">
+    </div>
+
+    <div class="field">
+      <label class="flex items-center gap-1"><%- icon('clock', 'icon-sm') %> امتیاز خودکار به هر کاربر آنلاین</label>
+      <input type="number" name="heartbeat_points" min="0" max="1000" value="<%= siteConfig.heartbeat_points %>">
+    </div>
+    <div class="field">
+      <label class="flex items-center gap-1"><%- icon('clock', 'icon-sm') %> فاصله زمانی امتیازدهی خودکار (دقیقه)</label>
+      <input type="number" name="heartbeat_interval_minutes" min="1" max="120" value="<%= siteConfig.heartbeat_interval_minutes %>">
+    </div>
+    <div class="field">
+      <label class="flex items-center gap-1"><%- icon('star', 'icon-sm') %> قیمت ری‌اکشن استار (امتیاز)</label>
+      <input type="number" name="star_reaction_price" min="0" max="100000" value="<%= siteConfig.star_reaction_price %>">
+    </div>
+
+    <div style="grid-column:1/-1;">
+      <button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> ذخیره تنظیمات سایت</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h3 class="flex items-center gap-2"><%- icon('wrench', 'icon-sm') %> حالت در دست تعمیر (کل سایت)</h3>
+  <p class="muted" style="margin-top:-8px;">در این حالت هیچ‌کس (جز پنل مدیریت) نمی‌تواند وارد یا خارج شود؛ کل سایت قفل می‌شود.</p>
+  <form method="POST" action="<%= adminBase %>/settings/site-config" class="grid grid-2">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+    <div class="field flex">
+      <input type="hidden" name="maintenance_mode" value="0">
+      <input type="checkbox" name="maintenance_mode" value="1" id="maintenance_mode" style="width:auto;" <%= siteConfig.maintenance_mode ? 'checked' : '' %>>
+      <label for="maintenance_mode" style="margin:0;" class="flex items-center gap-1"><%- icon('ban', 'icon-sm') %> سایت در حالت در دست تعمیر باشد</label>
+    </div>
+    <div></div>
+    <div class="field" style="grid-column:1/-1;">
+      <label>پیام نمایش داده شده به کاربران</label>
+      <textarea name="maintenance_message" maxlength="500" rows="2"><%= siteConfig.maintenance_message %></textarea>
+    </div>
+    <div style="grid-column:1/-1;"><button type="submit" class="btn danger flex items-center gap-1"><%- icon('save', 'icon-sm') %> ذخیره</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h3 class="flex items-center gap-2"><%- icon('megaphone', 'icon-sm') %> اعلان سایت (Announcement)</h3>
+  <p class="muted" style="margin-top:-8px;">بعد از ورود کاربر به پنل، این پیام به‌صورت پاپ‌آپ یک‌بار نمایش داده می‌شود.</p>
+  <form method="POST" action="<%= adminBase %>/settings/site-config" class="grid grid-2">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+    <div class="field flex">
+      <input type="hidden" name="announcement_enabled" value="0">
+      <input type="checkbox" name="announcement_enabled" value="1" id="announcement_enabled" style="width:auto;" <%= siteConfig.announcement_enabled ? 'checked' : '' %>>
+      <label for="announcement_enabled" style="margin:0;" class="flex items-center gap-1"><%- icon('megaphone', 'icon-sm') %> اعلان فعال باشد</label>
+    </div>
+    <div></div>
+    <div class="field" style="grid-column:1/-1;"><label>عنوان اعلان</label><input type="text" name="announcement_title" maxlength="100" value="<%= siteConfig.announcement_title %>"></div>
+    <div class="field" style="grid-column:1/-1;"><label>متن اعلان</label><textarea name="announcement_body" maxlength="2000" rows="4"><%= siteConfig.announcement_body %></textarea></div>
+    <div style="grid-column:1/-1;"><button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> ذخیره</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h3 class="flex items-center gap-2"><%- icon('megaphone', 'icon-sm') %> تبلیغ بعد از ورود (Ad Announcement)</h3>
+  <p class="muted" style="margin-top:-8px;">این پاپ‌آپ تبلیغاتی، بعد از بسته‌شدن اعلان اصلی (یا بلافاصله اگر اعلان اصلی غیرفعال باشد) یک‌بار نمایش داده می‌شود و یک دکمه‌ی قابل‌تنظیم دارد.</p>
+  <form method="POST" action="<%= adminBase %>/settings/site-config" class="grid grid-2">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+    <div class="field flex">
+      <input type="hidden" name="ad_announcement_enabled" value="0">
+      <input type="checkbox" name="ad_announcement_enabled" value="1" id="ad_announcement_enabled" style="width:auto;" <%= siteConfig.ad_announcement_enabled ? 'checked' : '' %>>
+      <label for="ad_announcement_enabled" style="margin:0;" class="flex items-center gap-1"><%- icon('megaphone', 'icon-sm') %> تبلیغ فعال باشد</label>
+    </div>
+    <div></div>
+    <div class="field" style="grid-column:1/-1;"><label>عنوان تبلیغ</label><input type="text" name="ad_announcement_title" maxlength="100" value="<%= siteConfig.ad_announcement_title %>"></div>
+    <div class="field" style="grid-column:1/-1;"><label>متن تبلیغ</label><textarea name="ad_announcement_body" maxlength="500" rows="3"><%= siteConfig.ad_announcement_body %></textarea></div>
+    <div class="field"><label>متن دکمه</label><input type="text" name="ad_announcement_button_text" maxlength="50" value="<%= siteConfig.ad_announcement_button_text %>"></div>
+    <div class="field"><label>لینک دکمه</label><input type="text" name="ad_announcement_button_link" maxlength="500" placeholder="https://..." value="<%= siteConfig.ad_announcement_button_link %>"></div>
+    <div style="grid-column:1/-1;"><button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> ذخیره‌ی تبلیغ</button></div>
+  </form>
+</div>
+  <form method="POST" action="<%= adminBase %>/settings/site-config" class="grid grid-2">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+
+    <div class="field flex">
+      <input type="hidden" name="messenger_maintenance_mode" value="0">
+      <input type="checkbox" name="messenger_maintenance_mode" value="1" id="messenger_maintenance_mode" style="width:auto;" <%= siteConfig.messenger_maintenance_mode ? 'checked' : '' %>>
+      <label for="messenger_maintenance_mode" style="margin:0;" class="flex items-center gap-1"><%- icon('ban', 'icon-sm') %> پیام‌رسان در دست تعمیر باشد</label>
+    </div>
+    <div></div>
+    <div class="field" style="grid-column:1/-1;"><label>پیام دست‌تعمیر پیام‌رسان</label><input type="text" name="messenger_maintenance_message" maxlength="500" value="<%= siteConfig.messenger_maintenance_message %>"></div>
+
+    <div class="field flex">
+      <input type="hidden" name="messenger_announcement_enabled" value="0">
+      <input type="checkbox" name="messenger_announcement_enabled" value="1" id="messenger_announcement_enabled" style="width:auto;" <%= siteConfig.messenger_announcement_enabled ? 'checked' : '' %>>
+      <label for="messenger_announcement_enabled" style="margin:0;" class="flex items-center gap-1"><%- icon('megaphone', 'icon-sm') %> اعلان پیام‌رسان فعال باشد</label>
+    </div>
+    <div></div>
+    <div class="field" style="grid-column:1/-1;"><label>عنوان اعلان پیام‌رسان</label><input type="text" name="messenger_announcement_title" maxlength="100" value="<%= siteConfig.messenger_announcement_title %>"></div>
+    <div class="field" style="grid-column:1/-1;"><label>متن اعلان پیام‌رسان</label><textarea name="messenger_announcement_body" maxlength="2000" rows="3"><%= siteConfig.messenger_announcement_body %></textarea></div>
+
+    <div class="field"><label>حداکثر حجم فایل پیوست پیام‌رسان (مگابایت)</label><input type="number" name="messenger_upload_max_mb" min="1" max="100" value="<%= siteConfig.messenger_upload_max_mb %>"></div>
+    <div class="field"><label>حداکثر حجم عکس پروفایل (کیلوبایت)</label><input type="number" name="avatar_max_kb" min="32" max="5120" value="<%= siteConfig.avatar_max_kb %>"></div>
+
+    <div style="grid-column:1/-1;"><button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> ذخیره تنظیمات پیام‌رسان</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h3 class="flex items-center gap-2"><%- icon('heart', 'icon-sm') %> تنظیمات صفحه حمایت مالی (دونیت)</h3>
+  <p class="muted" style="margin-top:-8px;">متنی که در صفحه «حمایت مالی» به کاربران نمایش داده می‌شود؛ اگر متن به خط بعد برود، در سایت هم دقیقاً همان‌طور نمایش داده می‌شود.</p>
+  <form method="POST" action="<%= adminBase %>/settings/site-config" class="grid grid-2">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+    <div class="field" style="grid-column:1/-1;">
+      <label>متن صفحه حمایت مالی</label>
+      <textarea name="donate_text" maxlength="3000" rows="5"><%= siteConfig.donate_text %></textarea>
+    </div>
+    <div class="field">
+      <label>متن دکمه حمایت مالی</label>
+      <input type="text" name="donate_button_text" maxlength="50" value="<%= siteConfig.donate_button_text %>">
+    </div>
+    <div class="field">
+      <label>لینک دکمه حمایت مالی (اختیاری — خالی بماند تا دکمه نمایش داده نشود)</label>
+      <input type="text" name="donate_button_link" maxlength="500" placeholder="https://..." value="<%= siteConfig.donate_button_link %>">
+    </div>
+    <div style="grid-column:1/-1;"><button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> ذخیره تنظیمات دونیت</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h3 class="flex items-center gap-2"><%- icon('note', 'icon-sm') %> دکمه‌ی اتصال به تیم‌اسپیک</h3>
+  <p class="muted" style="margin-top:-8px;">اگه آدرس سرور رو خالی بذارید، دکمه‌ی «اتصال به تیم‌اسپیک» در پنل کاربری نمایش داده نمی‌شه.</p>
+  <form method="POST" action="<%= adminBase %>/settings/site-config" class="grid grid-2">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+    <div class="field">
+      <label>آدرس سرور تیم‌اسپیک</label>
+      <input type="text" name="teamspeak_server_address" maxlength="255" placeholder="ts.example.com" value="<%= siteConfig.teamspeak_server_address %>">
+    </div>
+    <div class="field">
+      <label>پورت</label>
+      <input type="number" name="teamspeak_server_port" min="1" max="65535" value="<%= siteConfig.teamspeak_server_port %>">
+    </div>
+    <div style="grid-column:1/-1;"><button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> ذخیره تنظیمات تیم‌اسپیک</button></div>
+  </form>
+</div>
+
+<h2 class="flex items-center gap-2"><%- icon('gift', 'icon text-accent-400') %> کدهای معرف</h2>
+
+<div class="card">
+  <form method="GET" class="flex">
+    <input type="text" name="search_query" value="<%= search_query %>" placeholder="جستجو در کد یا ID کاربر...">
+    <button type="submit" class="btn"><%- icon('search', 'icon-sm') %></button>
+  </form>
+  <p class="muted" style="margin-top:10px;">تعداد کل: <%= total.toLocaleString('fa-IR') %> رکورد</p>
+</div>
+
+<div class="card table-scroll">
+  <form method="POST" action="<%= adminBase %>/settings/save">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+    <table>
+      <thead>
+        <tr>
+          <% ['id','user_id','code','max_count','used_count','created_at'].forEach(function(col){
+            var labels = {id:'ID', user_id:'User ID', code:'کد رفرال', max_count:'تعداد مجاز', used_count:'استفاده شده', created_at:'تاریخ ساخت'};
+            var newDir = (sort_col===col && sort_dir==='ASC') ? 'DESC' : 'ASC';
+          %>
+            <th><a href="?sort_col=<%= col %>&sort_dir=<%= newDir %>&search_query=<%= encodeURIComponent(search_query) %>"><%= labels[col] %></a></th>
+          <% }) %>
+        </tr>
+      </thead>
+      <tbody>
+        <% codes.forEach(function(c){ %>
+          <tr>
+            <td><%= c.id %></td>
+            <td><%= c.user_id %></td>
+            <td><input type="text" name="codes_data[<%= c.id %>][code]" value="<%= c.code %>" maxlength="7" style="width:110px;"></td>
+            <td><input type="number" name="codes_data[<%= c.id %>][max_count]" value="<%= c.max_count %>" style="width:90px;"></td>
+            <td><%= c.used_count %></td>
+            <td><%= c.created_at %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <button type="submit" name="save_changes" value="1" class="btn flex items-center gap-1" style="margin-top:14px;"><%- icon('save', 'icon-sm') %> ذخیره همه تغییرات</button>
+  </form>
+
+  <%- include('../partials/pagination', {
+    page: page,
+    total_pages: total_pages,
+    buildUrl: function(p) { return '?page=' + p + '&sort_col=' + sort_col + '&sort_dir=' + sort_dir + '&search_query=' + encodeURIComponent(search_query); }
+  }) %>
+</div>
+<%- include('../partials/footer') %>

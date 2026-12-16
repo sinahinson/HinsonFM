@@ -1,0 +1,49 @@
+<% if (settings.ad_announcement_enabled && settings.ad_announcement_title) { %>
+<div id="adAnnouncementModal" class="modal-backdrop" style="display:none;">
+  <div class="modal ad-announcement-modal">
+    <div class="ad-announcement-badge"><%- icon('megaphone', 'icon-sm') %> پیشنهاد ویژه</div>
+    <h3 class="ad-announcement-title"><%= settings.ad_announcement_title %></h3>
+    <% if (settings.ad_announcement_body) { %>
+      <p class="ad-announcement-body"><%= settings.ad_announcement_body %></p>
+    <% } %>
+    <div class="ad-announcement-actions">
+      <% if (settings.ad_announcement_button_link) { %>
+        <a href="<%= settings.ad_announcement_button_link %>" target="_blank" rel="noopener noreferrer" class="btn ad-announcement-cta" onclick="dismissAdAnnouncement()">
+          <%- icon('shop', 'icon-sm') %> <%= settings.ad_announcement_button_text %>
+        </a>
+      <% } %>
+      <button class="ad-announcement-later" onclick="dismissAdAnnouncement()">بعداً</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var STORAGE_KEY = 'ad_announcement_seen';
+  var CURRENT = <%- jsonScript((settings.ad_announcement_title||'') + '\n' + (settings.ad_announcement_body||'') + '\n' + (settings.ad_announcement_button_text||'') + '\n' + (settings.ad_announcement_button_link||'')) %>;
+
+  function showAd() {
+    if (localStorage.getItem(STORAGE_KEY) === CURRENT) return;
+    var modal = document.getElementById('adAnnouncementModal');
+    if (modal) modal.style.display = 'flex';
+  }
+
+  // این تبلیغ همیشه بعد از انانسمنت اصلی (در صورت نمایش) دیده می‌شود، نه هم‌زمان با آن
+  var mainModal = document.getElementById('announcementModal-site');
+  if (mainModal && mainModal.style.display === 'flex') {
+    var prevDismiss = window.dismissAnnouncement_site;
+    window.dismissAnnouncement_site = function () {
+      if (prevDismiss) prevDismiss();
+      showAd();
+    };
+  } else {
+    showAd();
+  }
+
+  window.dismissAdAnnouncement = function () {
+    localStorage.setItem(STORAGE_KEY, CURRENT);
+    var modal = document.getElementById('adAnnouncementModal');
+    if (modal) modal.style.display = 'none';
+  };
+})();
+</script>
+<% } %>

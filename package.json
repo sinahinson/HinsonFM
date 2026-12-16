@@ -1,0 +1,51 @@
+{
+  "name": "hinsonfm",
+  "version": "1.0.0",
+  "description": "Self-hosted community panel with online radio, real-time messenger, points shop, referrals, TeamSpeak integration and admin dashboard (Node.js, Express, MySQL, Socket.IO)",
+  "keywords": [
+    "radio",
+    "community",
+    "chat",
+    "messenger",
+    "socketio",
+    "express",
+    "mysql",
+    "teamspeak",
+    "rtl",
+    "persian"
+  ],
+  "author": "S.Hinson (https://github.com/sinahinson)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sinahinson/HinsonFM.git"
+  },
+  "engines": {
+    "node": ">=18.11"
+  },
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "build:css": "tailwindcss -i ./public/css/input.css -o ./public/css/style.css --minify",
+    "create-admin": "node scripts/create-admin.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.7",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.0",
+    "express-session": "^1.18.0",
+    "ioredis": "^5.11.1",
+    "jalaali-js": "^1.2.6",
+    "multer": "^2.0.1",
+    "mysql2": "^3.11.3",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
+  }
+}

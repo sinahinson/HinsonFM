@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title + ' | پنل مدیریت' : 'پنل مدیریت' %></title>
+  <link rel="icon" href="/public/assets/favicon.png">
+  <link rel="stylesheet" href="/public/css/style.css?v=<%= assetVersion %>">
+</head>
+<body>
+<% if (typeof hideNav === 'undefined' || !hideNav) { %>
+<div class="topbar">
+  <div class="brand"><%- icon('cog', 'icon text-accent-400') %> پنل مدیریت <span data-site-name><%= settings.site_name %></span></div>
+  <nav>
+    <a href="<%= adminBase %>/dashboard" class="<%= typeof active !== 'undefined' && active==='dashboard' ? 'active' : '' %>"><%- icon('home', 'icon-sm') %> داشبورد</a>
+    <a href="<%= adminBase %>/radios" class="<%= typeof active !== 'undefined' && active==='radios' ? 'active' : '' %>"><%- icon('radio', 'icon-sm') %> رادیو</a>
+    <a href="<%= adminBase %>/settings" class="<%= typeof active !== 'undefined' && active==='settings' ? 'active' : '' %>"><%- icon('clipboard', 'icon-sm') %> تنظیمات سایت</a>
+    <a href="<%= adminBase %>/shop-avatars" class="<%= typeof active !== 'undefined' && active==='shop_avatars' ? 'active' : '' %>"><%- icon('photo', 'icon-sm') %> فروشگاه پروفایل</a>
+    <a href="<%= adminBase %>/users" class="<%= typeof active !== 'undefined' && active==='users' ? 'active' : '' %>"><%- icon('users', 'icon-sm') %> مدیریت کاربران</a>
+    <a href="<%= adminBase %>/donates" class="<%= typeof active !== 'undefined' && active==='donates' ? 'active' : '' %>"><%- icon('money', 'icon-sm') %> دونیت‌ها</a>
+    <a href="<%= adminBase %>/uploads" class="<%= typeof active !== 'undefined' && active==='uploads' ? 'active' : '' %>"><%- icon('folder', 'icon-sm') %> فایل‌های آپلودشده</a>
+    <form method="POST" action="<%= adminBase %>/logout" style="display:inline;">
+      <button type="submit" class="btn small danger"><%- icon('logout', 'icon-sm') %> خروج</button>
+    </form>
+  </nav>
+</div>
+<% } %>
+<div class="wrap">
+<script src="/socket.io/socket.io.js"></script>
+<script src="/public/js/realtime.js?v=<%= assetVersion %>"></script>
+

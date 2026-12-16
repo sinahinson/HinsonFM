@@ -1,0 +1,72 @@
+<%
+var own = m.user_id === currentUserId;
+var rankTag = getRankTag(m.rank);
+var canDelete = admin || m.user_id === currentUserId;
+var reactions = m.reactions || [];
+var myReaction = m.myReaction || null;
+var starReaction = reactions.find(function(r){ return r.emoji === 'star'; });
+var normalReactions = reactions.filter(function(r){ return r.emoji !== 'star'; });
+function fmtBytes(n) {
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+  return (n / (1024 * 1024)).toFixed(1) + ' MB';
+}
+%>
+<div class="chat-msg<%= own ? ' own' : '' %>" data-msg-id="<%= m.id %>">
+  <img class="avatar" src="/profile/avatar/<%= m.user_id %>" onclick="location.href='/profile/<%= m.user_id %>'" alt="">
+  <div class="chat-bubble">
+    <div class="chat-msg-head">
+      <span class="uname" onclick="location.href='/profile/<%= m.user_id %>'"><%= m.username %></span>
+      <% if (rankTag) { %><span class="rank-tag" style="color:<%= rankTag.color %>;background:<%= rankTag.bg %>"><%= rankTag.label %></span><% } %>
+    </div>
+    <% if (m.reply_to_id) { %>
+    <div class="chat-reply-preview" style="cursor:pointer;" onclick="scrollToMsg(<%= m.reply_to_id %>)">
+      <b class="chat-reply-uname"><%= m.reply_username || '' %></b>
+      <div class="chat-reply-text"><%= m.reply_is_deleted ? 'پیام حذف شده' : ((m.reply_content || (m.reply_username ? 'پیوست' : 'پیام یافت نشد')).slice(0, 80)) %></div>
+    </div>
+    <% } %>
+    <div class="chat-msg-content"><%= m.content || '' %></div>
+    <% if (m.attachment_id) { %>
+      <div class="chat-attachment">
+        <% if (m.file_kind === 'video') { %>
+          <div class="media-placeholder" data-src="/messenger/files/<%= m.user_id %>/<%= m.attachment_id %>" data-type="video" onclick="loadMedia(this)">
+            <span class="media-placeholder-icon media-placeholder-icon--play"><%- icon('play', 'icon') %></span>
+            <span class="media-placeholder-size"><%= fmtBytes(m.size_bytes) %></span>
+          </div>
+        <% } else if (m.file_kind === 'image') { %>
+          <div class="media-placeholder" data-src="/messenger/files/<%= m.user_id %>/<%= m.attachment_id %>" data-type="image" onclick="loadMedia(this)">
+            <span class="media-placeholder-icon"><%- icon('photo', 'icon') %></span>
+            <span class="media-placeholder-size"><%= fmtBytes(m.size_bytes) %></span>
+          </div>
+        <% } else { %>
+          <div class="voice-player">
+            <button type="button" class="voice-play-btn"><%- icon('play', 'icon-sm') %></button>
+            <div class="voice-body">
+              <% if (m.file_kind === 'audio' && m.original_name) { %><div class="voice-filename"><%= m.original_name %></div><% } %>
+              <div class="voice-track"><div class="voice-track-fill"></div></div>
+            </div>
+            <span class="voice-time">0:00</span>
+            <audio class="voice-audio-el" preload="metadata" src="/messenger/files/<%= m.user_id %>/<%= m.attachment_id %>"></audio>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+    <div class="chat-msg-time"><%= new Date(m.created_at).toLocaleTimeString('fa-IR', {hour:'2-digit', minute:'2-digit'}) %></div>
+    <div class="reaction-bar">
+      <% if (starReaction) { %>
+        <button class="reaction-pill star<%= myReaction==='star' ? ' mine' : '' %>" onclick="reactTo(<%= m.id %>, 'star')"><%- icon('star', 'icon-xs') %> <%= starReaction.count %></button>
+      <% } %>
+      <% normalReactions.forEach(function(r){ %>
+        <button class="reaction-pill<%= myReaction===r.emoji ? ' mine' : '' %>" onclick="reactTo(<%= m.id %>, '<%= r.emoji %>')"><%= r.emoji %> <%= r.count %></button>
+      <% }) %>
+      <button class="reaction-pill add" onclick="openReactionPicker(event, <%= m.id %>)"><%- icon('smile', 'icon-xs') %><%- icon('plus', 'icon-xs') %></button>
+    </div>
+    <div class="chat-msg-actions">
+      <% if (admin) { %><button onclick="pinMessage(<%= m.id %>, <%= m.is_pinned ? 'false' : 'true' %>)"><%- icon('pin', 'icon-xs') %> <%= m.is_pinned ? 'برداشتن پین' : 'پین' %></button><% } %>
+      <% if (canDelete) { %><button onclick="deleteMessage(<%= m.id %>)"><%- icon('trash', 'icon-xs') %> حذف</button><% } %>
+      <% if (admin && m.user_id !== currentUserId) { %><button onclick="banUserPrompt(<%= m.user_id %>, '<%= m.username %>')"><%- icon('ban', 'icon-xs') %> بن</button><% } %>
+      <button onclick="replyTo(<%= m.id %>, '<%= (m.attachment_id && !m.content ? "پیوست" : (m.content||"")).slice(0,60).replace(/'/g,"&#39;") %>', '<%= (m.username||"").replace(/'/g,"&#39;") %>')"><%- icon('reply', 'icon-xs') %> پاسخ</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,113 @@
+<%- include('partials/header', {title: title, active: active}) %>
+
+<h1 class="mt-0 flex items-center gap-2 page-enter"><%- icon('cog', 'icon text-accent-400') %> تنظیمات حساب</h1>
+
+<% if (flash_success) { %><div class="alert success page-enter"><%= flash_success %></div><% } %>
+<% if (flash_error) { %><div class="alert error page-enter"><%= flash_error %></div><% } %>
+
+<div class="settings-grid page-enter">
+
+  <!-- نشست‌های فعال -->
+  <div class="card settings-card">
+    <h3 class="flex items-center gap-2"><%- icon('users', 'icon-sm') %> نشست‌های فعال</h3>
+    <p class="muted" style="margin-top:-6px;">نشست‌ها تا زمانی که خودتان از آن‌ها خارج نشوید فعال می‌مانند، مگر اینکه ۷ روز کامل هیچ فعالیتی در آن‌ها ثبت نشود.</p>
+
+    <% if (sessions.length > 1) { %>
+      <form method="POST" action="/panel/settings/logout-others" onsubmit="return confirm('همه‌ی نشست‌های دیگر (غیر از نشست فعلی) پایان یابند؟');" style="margin-bottom:10px;">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+        <button type="submit" class="btn small secondary flex items-center gap-1"><%- icon('logout', 'icon-xs') %> پایان تمام نشست‌های دیگر</button>
+      </form>
+    <% } %>
+
+    <div class="session-list">
+      <% sessions.forEach(function(s) { %>
+        <div class="session-item <%= s.isCurrent ? 'session-item--current' : '' %>">
+          <div class="session-item-icon"><%- icon('note', 'icon-sm') %></div>
+          <div class="session-item-body">
+            <div class="flex items-center gap-2">
+              <b><%= s.ip_address || 'نامعلوم' %></b>
+              <% if (s.isCurrent) { %><span class="badge green">همین نشست</span><% } %>
+            </div>
+            <div class="muted session-item-ua"><%= (s.user_agent || 'مرورگر نامعلوم').slice(0, 90) %></div>
+            <div class="muted" style="font-size:.75em;">
+              آخرین فعالیت: <%= jdateFa('Y/m/d H:i', new Date(s.last_activity * 1000)) %>
+              &middot; شروع: <%= jdateFa('Y/m/d', new Date(s.created_at * 1000)) %>
+            </div>
+          </div>
+          <% if (!s.isCurrent) { %>
+            <form method="POST" action="/panel/settings/logout-session" onsubmit="return confirm('این نشست پایان یابد؟');">
+              <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+              <input type="hidden" name="session_id" value="<%= s.session_id %>">
+              <button type="submit" class="btn small danger">پایان نشست</button>
+            </form>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <!-- تغییر رمز عبور -->
+  <div class="card settings-card">
+    <h3 class="flex items-center gap-2"><%- icon('lock', 'icon-sm') %> تغییر رمز عبور</h3>
+    <% if (!canChangePassword) { %>
+      <div class="alert" style="background:rgba(245,197,24,.08); border-color:rgba(245,197,24,.3); color:#f5c518;">
+        <%- icon('clock', 'icon-sm') %>
+        به دلایل امنیتی، امکان تغییر رمز عبور فقط پس از ۳ روز از ورود فعلی شما فعال می‌شود.
+        <b><%= daysUntilPasswordChange %></b> روز دیگر باقی مانده.
+      </div>
+    <% } else { %>
+      <form method="POST" action="/panel/settings/change-password" class="grid" style="gap:12px;">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+        <div class="field"><label>رمز عبور فعلی</label><input type="password" name="current_password" required></div>
+        <div class="field"><label>رمز عبور جدید</label><input type="password" name="new_password" minlength="4" maxlength="14" required></div>
+        <div class="field"><label>تکرار رمز عبور جدید</label><input type="password" name="new_password_confirm" minlength="4" maxlength="14" required></div>
+        <button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> تغییر رمز عبور</button>
+      </form>
+    <% } %>
+  </div>
+
+  <!-- بایو -->
+  <div class="card settings-card">
+    <h3 class="flex items-center gap-2"><%- icon('pencil', 'icon-sm') %> بایوی پروفایل</h3>
+    <% if (!user.bio_unlocked) { %>
+      <p class="muted">نوشتن بایو یک قابلیت ویژه است که باید از فروشگاه خریداری کنید.</p>
+      <a href="/shop" class="btn secondary flex items-center gap-1"><%- icon('shop', 'icon-sm') %> رفتن به فروشگاه</a>
+    <% } else { %>
+      <form method="POST" action="/panel/settings/update-bio">
+        <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+        <div class="field"><textarea name="bio" maxlength="160" rows="3" placeholder="چند خط درباره‌ی خودتان..."><%= user.bio || '' %></textarea></div>
+        <button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> ذخیره‌ی بایو</button>
+      </form>
+    <% } %>
+  </div>
+
+  <!-- آواتارهای خریداری‌شده -->
+  <div class="card settings-card" style="grid-column:1/-1;">
+    <h3 class="flex items-center gap-2"><%- icon('photo', 'icon-sm') %> آواتارهای خریداری‌شده</h3>
+    <% if (!ownedAvatars.length) { %>
+      <p class="muted">هنوز آواتاری از فروشگاه خریداری نکرده‌اید.</p>
+      <a href="/shop" class="btn secondary flex items-center gap-1"><%- icon('shop', 'icon-sm') %> رفتن به فروشگاه</a>
+    <% } else { %>
+      <div class="grid grid-4">
+        <% ownedAvatars.forEach(function(a) { var isActive = user.active_shop_avatar_id === a.id; %>
+          <div class="stat" style="padding:14px;">
+            <img src="/profile/shop-avatar/<%= a.id %>" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid <%= isActive ? '#f5c518' : 'rgba(255,255,255,.15)' %>; display:block; margin:0 auto;">
+            <div style="margin-top:8px; font-size:.85em;"><%= a.title || 'آواتار #' + a.id %></div>
+            <% if (isActive) { %>
+              <span class="badge gold" style="margin-top:6px;">فعال</span>
+            <% } else { %>
+              <form method="POST" action="/panel/settings/set-avatar" style="margin-top:6px;">
+                <input type="hidden" name="csrf_token" value="<%= csrfToken %>">
+                <input type="hidden" name="avatar_id" value="<%= a.id %>">
+                <button type="submit" class="btn small secondary">فعال‌سازی</button>
+              </form>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+</div>
+
+<%- include('partials/footer') %>

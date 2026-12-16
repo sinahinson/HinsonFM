@@ -1,0 +1,12 @@
+<%- include('partials/header', {title: title, active: active}) %>
+<h1 class="mt-0 flex items-center gap-2 page-enter"><%- icon('heart', 'icon text-accent-400') %> حمایت مالی از <%= settings.site_name %></h1>
+<div class="card page-enter">
+  <p style="white-space:pre-wrap;"><%= donateText %></p>
+  <div class="flex items-center gap-2" style="flex-wrap:wrap;">
+    <% if (donateButtonLink) { %>
+      <a href="<%= donateButtonLink %>" target="_blank" rel="noopener noreferrer" class="btn"><%- icon('heart', 'icon-sm') %> <%= donateButtonText %></a>
+    <% } %>
+    <a href="/panel" class="btn secondary"><%- icon('arrow-right', 'icon-sm') %> بازگشت به پنل</a>
+  </div>
+</div>
+<%- include('partials/footer') %>

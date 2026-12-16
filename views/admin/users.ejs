@@ -1,0 +1,215 @@
+<%- include('../partials/admin_header', {title: title, active: active}) %>
+<meta name="csrf-token" content="<%= csrf_token %>">
+
+<h1 class="mt-0 flex items-center gap-2"><%- icon('users', 'icon text-accent-400') %> مدیریت کاربران</h1>
+<% if (flash_success) { %><div class="alert success"><%= flash_success %></div><% } %>
+<% if (flash_error) { %><div class="alert error"><%= flash_error %></div><% } %>
+
+<div class="card">
+  <form method="GET" class="grid grid-4" style="align-items:end;">
+    <div class="field mb-0"><label>جستجو</label><input type="text" name="search" placeholder="نام کاربری..." value="<%= search %>"></div>
+    <div class="field mb-0">
+      <label>وضعیت بن</label>
+      <select name="filter_ban">
+        <option value="all" <%= filter_ban==='all'?'selected':'' %>>همه</option>
+        <option value="banned" <%= filter_ban==='banned'?'selected':'' %>>مسدود شده</option>
+        <option value="notbanned" <%= filter_ban==='notbanned'?'selected':'' %>>فعال</option>
+      </select>
+    </div>
+    <div class="field mb-0">
+      <label>تأیید</label>
+      <select name="filter_validated">
+        <option value="all" <%= filter_val==='all'?'selected':'' %>>همه</option>
+        <option value="validated" <%= filter_val==='validated'?'selected':'' %>>تأیید شده</option>
+        <option value="notvalidated" <%= filter_val==='notvalidated'?'selected':'' %>>تأیید نشده</option>
+      </select>
+    </div>
+    <div><button type="submit" class="btn flex items-center gap-1"><%- icon('search', 'icon-sm') %> اعمال فیلتر</button></div>
+  </form>
+</div>
+
+<div class="card table-scroll">
+  <p class="muted">مجموع: <%= total.toLocaleString('fa-IR') %> کاربر &middot; صفحه <%= page %> از <%= total_pages %></p>
+  <table>
+    <thead>
+      <tr>
+        <% ['id','username','rank','point','validated','ban'].forEach(function(col){
+          var labels = {id:'ID', username:'نام کاربری', rank:'رتبه', point:'امتیاز', validated:'تأیید', ban:'بن'};
+          var newDir = (sort_col===col && sort_dir==='ASC') ? 'DESC' : 'ASC';
+          var qs = new URLSearchParams(Object.assign({}, query, {sort_col: col, sort_dir: newDir})).toString();
+        %>
+          <th><a href="?<%= qs %>"><%= labels[col] %> <%= sort_col===col ? (sort_dir==='ASC'?'▲':'▼') : '' %></a></th>
+        <% }) %>
+        <th>معرف</th>
+        <th>تیم‌اسپیک</th>
+        <th>نشست‌ها</th>
+        <th>عملیات</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% users.forEach(function(u){ %>
+        <tr data-id="<%= u.id %>" data-username="<%= u.username %>" data-ban="<%= u.ban %>" data-rank="<%= u.rank===null?'':u.rank %>"
+            data-max_sessions="<%= u.max_sessions %>" data-point="<%= u.point %>" data-validated="<%= u.validated %>"
+            data-ts_id="<%= u.ts_id||'' %>" data-cldbid="<%= u.cldbid||'' %>" data-referrer_username="<%= u.referrer_username||'' %>"
+            data-created_at="<%= u.created_at||'' %>" data-bio="<%= u.bio||'' %>" data-bio_unlocked="<%= u.bio_unlocked %>">
+          <td><%= u.id %></td>
+          <td><%= u.username %></td>
+          <td><%= u.rank ?? '-' %></td>
+          <td><%= Number(u.point).toLocaleString('fa-IR') %></td>
+          <td><span class="badge <%= u.validated?'green':'red' %>"><% if (u.validated) { %><%- icon('check', 'icon-xs') %><% } else { %><%- icon('close', 'icon-xs') %><% } %></span></td>
+          <td><span class="badge <%= u.ban?'red':'green' %>"><%= u.ban?'مسدود':'فعال' %></span></td>
+          <td><%= u.referrer_username || '-' %></td>
+          <td><%= u.ts_id || '-' %></td>
+          <td><a href="?user_sessions=<%= u.id %>" class="btn small secondary flex items-center gap-1"><%- icon('users', 'icon-sm') %> <%= u.max_sessions %></a></td>
+          <td><button class="btn small flex items-center gap-1" onclick="openEdit(this.closest('tr'))"><%- icon('pencil', 'icon-sm') %> ویرایش</button></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+
+  <%- include('../partials/pagination', {
+    page: page,
+    total_pages: total_pages,
+    buildUrl: function(p) { return '?' + new URLSearchParams(Object.assign({}, query, {page: p})).toString(); }
+  }) %>
+</div>
+
+<% if (selected_user) { %>
+<div class="card">
+  <h3 class="flex items-center gap-2"><%- icon('users', 'icon-sm') %> نشست‌های فعال: <%= selected_user.username %></h3>
+  <% if (!session_list.length) { %><p class="muted">نشست فعالی یافت نشد.</p><% } %>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>IP</th><th>مرورگر</th><th>آخرین فعالیت</th><th>عملیات</th></tr></thead>
+      <tbody>
+        <% session_list.forEach(function(s){ %>
+          <tr>
+            <td><%= s.ip_address %></td>
+            <td style="max-width:220px; overflow:hidden; text-overflow:ellipsis;"><%= s.user_agent %></td>
+            <td><%= new Date(s.last_activity*1000).toLocaleString('fa-IR') %></td>
+            <td>
+              <form method="POST" action="<%= adminBase %>/users/delete-session" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+                <input type="hidden" name="session_id" value="<%= s.session_id %>">
+                <input type="hidden" name="redirect_user" value="<%= session_user %>">
+                <button class="btn small danger" type="submit">حذف</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <form method="POST" action="<%= adminBase %>/users/logout-user" style="margin-top:10px;">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+    <input type="hidden" name="user_id" value="<%= session_user %>">
+    <button class="btn danger small flex items-center gap-1" type="submit"><%- icon('logout', 'icon-sm') %> خروج اجباری از همه نشست‌ها</button>
+  </form>
+</div>
+<% } %>
+
+<!-- مودال ویرایش کاربر -->
+<div class="modal-backdrop" id="editModal" style="display:none;">
+  <div class="modal">
+    <h3 class="flex items-center gap-2"><%- icon('pencil', 'icon-sm') %> ویرایش کاربر</h3>
+    <form method="POST" action="<%= adminBase %>/users/update" id="editForm">
+      <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+      <input type="hidden" name="user_id" id="f_user_id">
+      <div class="field"><label>نام کاربری</label><input type="text" name="username" id="f_username" required></div>
+      <div class="field"><label>رمز عبور جدید (خالی = بدون تغییر)</label><input type="password" name="password"></div>
+      <div class="field"><label>رتبه (rank)</label><input type="number" name="rank" id="f_rank"></div>
+      <div class="field"><label>امتیاز</label><input type="number" name="point" id="f_point"></div>
+      <div class="field"><label>حداکثر نشست</label><input type="number" name="max_sessions" id="f_max_sessions" min="1"></div>
+      <div class="field"><label>نام کاربری معرف</label><input type="text" name="referrer_username" id="f_referrer"></div>
+      <div class="field flex"><input type="checkbox" name="ban" id="f_ban" style="width:auto;"><label style="margin:0;">مسدود شده</label></div>
+      <div class="field flex"><input type="checkbox" name="validated" id="f_validated" style="width:auto;"><label style="margin:0;">تأیید شده</label></div>
+      <div class="field" style="grid-column:1/-1;"><label>بایو</label><textarea name="bio" id="f_bio" maxlength="160" rows="2"></textarea></div>
+      <div class="field flex" style="grid-column:1/-1;">
+        <input type="checkbox" name="bio_unlocked" id="f_bio_unlocked" style="width:auto;">
+        <label style="margin:0;">اجازه‌ی نوشتن بایو (خریداری‌شده) — اگر خاموش کنید، کاربر باید دوباره از فروشگاه بخرد</label>
+      </div>
+      <div class="flex-between">
+        <button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> ذخیره</button>
+        <button type="button" class="btn secondary" onclick="closeEdit()">انصراف</button>
+        <button type="button" class="btn danger flex items-center gap-1" onclick="deleteUser()"><%- icon('trash', 'icon-sm') %> حذف کاربر</button>
+      </div>
+    </form>
+
+    <div style="margin-top:16px; border-top:1px solid rgba(255,255,255,.08); padding-top:12px;">
+      <h4 class="flex items-center gap-2" style="margin:0 0 8px;"><%- icon('photo', 'icon-sm') %> آواتارهای خریداری‌شده</h4>
+      <div id="userAvatarsList" class="muted">در حال بارگذاری...</div>
+    </div>
+  </div>
+</div>
+
+<form method="POST" action="<%= adminBase %>/users/delete" id="deleteForm" style="display:none;">
+  <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+  <input type="hidden" name="user_id" id="d_user_id">
+</form>
+
+<script>
+function openEdit(tr) {
+  document.getElementById('f_user_id').value = tr.dataset.id;
+  document.getElementById('f_username').value = tr.dataset.username;
+  document.getElementById('f_rank').value = tr.dataset.rank;
+  document.getElementById('f_point').value = tr.dataset.point;
+  document.getElementById('f_max_sessions').value = tr.dataset.max_sessions;
+  document.getElementById('f_referrer').value = tr.dataset.referrer_username;
+  document.getElementById('f_ban').checked = tr.dataset.ban === '1';
+  document.getElementById('f_validated').checked = tr.dataset.validated === '1';
+  document.getElementById('f_bio').value = tr.dataset.bio || '';
+  document.getElementById('f_bio_unlocked').checked = tr.dataset.bio_unlocked === '1';
+  document.getElementById('editModal').style.display = 'flex';
+  loadUserAvatars(tr.dataset.id);
+}
+function closeEdit() { document.getElementById('editModal').style.display = 'none'; }
+
+async function loadUserAvatars(userId) {
+  const box = document.getElementById('userAvatarsList');
+  box.textContent = 'در حال بارگذاری...';
+  try {
+    const res = await fetch(`<%= adminBase %>/users/api/user-avatars?user_id=${userId}`);
+    const data = await res.json();
+    if (!data.ok || !data.avatars.length) { box.textContent = 'این کاربر آواتاری از فروشگاه نخریده است.'; return; }
+    box.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:10px;';
+    data.avatars.forEach((a) => {
+      const item = document.createElement('div');
+      item.style.cssText = 'text-align:center; font-size:.8em;';
+      item.innerHTML = `
+        <img src="<%= adminBase %>/shop-avatars/image/${a.id}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid ${a.active_shop_avatar_id === a.id ? '#f5c518' : 'rgba(255,255,255,.15)'};">
+        <div style="margin-top:4px;">${a.title ? a.title : 'آواتار #' + a.id}</div>
+        <button type="button" class="btn small danger" style="margin-top:4px;" onclick="revokeAvatar(${userId}, ${a.id}, this)">پس‌گرفتن</button>
+      `;
+      wrap.appendChild(item);
+    });
+    box.appendChild(wrap);
+  } catch (e) {
+    box.textContent = 'خطا در بارگذاری آواتارها.';
+  }
+}
+
+async function revokeAvatar(userId, avatarId, btn) {
+  if (!confirm('این آواتار از کاربر پس گرفته شود؟ کاربر باید دوباره آن را بخرد.')) return;
+  btn.disabled = true;
+  try {
+    const res = await fetch('<%= adminBase %>/users/revoke-avatar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ csrf_token: '<%= csrf_token %>', user_id: userId, avatar_id: avatarId })
+    });
+    const data = await res.json();
+    if (data.ok) loadUserAvatars(userId);
+    else alert(data.error || 'خطا در پس‌گرفتن آواتار.');
+  } catch (e) {
+    alert('خطا در ارتباط با سرور.');
+  }
+}
+function deleteUser() {
+  if (!confirm('آیا از حذف این کاربر مطمئن هستید؟ این عمل غیرقابل بازگشت است.')) return;
+  document.getElementById('d_user_id').value = document.getElementById('f_user_id').value;
+  document.getElementById('deleteForm').submit();
+}
+</script>
+<%- include('../partials/footer') %>

@@ -1,0 +1,33 @@
+<%- include('../partials/header', {title: title, hideNav: true}) %>
+<div class="auth-page">
+  <div class="auth-box">
+    <div style="text-align:center; margin-bottom:20px;">
+      <div class="flex items-center justify-center text-accent-400"><%- icon('lock', 'icon-hero') %></div>
+      <h1 style="margin-bottom:0;">ورود به پنل مدیریت</h1>
+      <p class="muted"><%= settings.site_name %> Admin Panel</p>
+    </div>
+    <% if (loginError) { %><div class="alert error flex items-center gap-2"><%- icon('info', 'icon-sm') %> <%= loginError %></div><% } %>
+    <form method="POST" action="<%= adminBase %>/login">
+      <div class="field">
+        <label class="flex items-center gap-1"><%- icon('user', 'icon-sm') %> نام کاربری</label>
+        <input type="text" name="username" required autocomplete="username" value="<%= oldUsername %>">
+      </div>
+      <div class="field">
+        <label class="flex items-center gap-1"><%- icon('lock', 'icon-sm') %> رمز عبور</label>
+        <input type="password" name="password" required autocomplete="current-password">
+      </div>
+      <% if (settings.captcha_enabled) { %>
+      <div class="field">
+        <label class="flex items-center gap-1"><%- icon('note', 'icon-sm') %> کد امنیتی تصویر</label>
+        <div class="flex" style="align-items:center;">
+          <img id="captchaImg" src="/captcha.svg" alt="کپچا" style="border-radius:8px; border:1px solid rgba(255,215,0,.3);">
+          <button type="button" class="btn secondary small" onclick="document.getElementById('captchaImg').src='/captcha.svg?'+Date.now()"><%- icon('arrow-right', 'icon-sm') %></button>
+        </div>
+        <input type="text" name="captcha_answer" required inputmode="numeric" placeholder="پاسخ عبارت بالا را وارد کنید" style="margin-top:8px;">
+      </div>
+      <% } %>
+      <button type="submit" class="btn" style="width:100%;">ورود به پنل مدیریت</button>
+    </form>
+  </div>
+</div>
+<%- include('../partials/footer') %>

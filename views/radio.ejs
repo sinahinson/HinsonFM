@@ -1,0 +1,22 @@
+<%- include('partials/header', {title: title, active: active, bodyDataPage: 'radio'}) %>
+<h1 class="mt-0 flex items-center gap-2 page-enter"><%- icon('radio', 'icon text-accent-400') %> رادیو زنده</h1>
+<p class="muted flex items-center gap-1"><%- icon('users', 'icon-xs') %> شنوندگان آنلاین اکنون: <b id="onlineCount" style="color:var(--gold)"><%= onlineCount %></b></p>
+
+<% if (!radios.length) { %>
+  <div class="card"><p class="muted">در حال حاضر هیچ رادیویی فعال نیست.</p></div>
+<% } %>
+
+<% radios.forEach(function(r){ %>
+  <div class="card radio-card page-enter" style="margin-bottom:14px;">
+    <div class="icon" style="color:<%= r.color %>"><%= r.icon %></div>
+    <div class="info">
+      <h4><%= r.title %></h4>
+    </div>
+    <button class="btn small" onclick="RadioPlayer.play(<%- jsonAttr({id: r.id, title: r.title, icon: r.icon}) %>)"><%- icon('play', 'icon-sm') %> پخش</button>
+  </div>
+<% }) %>
+
+<script>
+// شمارنده آنلاین از طریق سوکت (real-time) - در realtime.js گوش داده می‌شود چون data-page=radio است
+</script>
+<%- include('partials/footer') %>

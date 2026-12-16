@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# User content (never commit)
+uploads/
+storage/avatars/*
+storage/messenger/*
+storage/radio/*
+!storage/**/.gitkeep
+
+# Database dumps
+db/*backup*
+db/*dump*
+*.sql.gz
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.zip

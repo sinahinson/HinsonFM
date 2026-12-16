@@ -1,0 +1,725 @@
+<%- include('../partials/header', {title: title, active: active, bodyDataPage: 'messenger'}) %>
+
+<div class="chat-shell">
+  <div class="chat-header">
+    <div class="chat-title">
+      <a href="/messenger" class="btn secondary small" style="flex-shrink:0;"><%- icon('arrow-right', 'icon-sm') %></a>
+      <div class="chat-title-ava"><%= topic.icon %></div>
+      <b class="truncate"><%= topic.title %></b>
+    </div>
+    <div class="flex" style="gap:8px; flex-shrink:0;">
+      <span id="connStatus" class="conn-status connecting">در حال اتصال...</span>
+      <% if (admin) { %><button class="btn small" onclick="openTopicSettings()"><%- icon('cog', 'icon-sm') %></button><% } %>
+    </div>
+  </div>
+
+  <% if (pinned && pinned.length) { %>
+  <div class="chat-pinned" id="pinnedBox">
+    <% pinned.forEach(function(p){ %>
+      <div><%- icon('pin', 'icon-xs text-accent-400') %> <b><%= p.username %>:</b> <%= (p.content || '').slice(0,120) %></div>
+    <% }) %>
+  </div>
+  <% } %>
+
+  <div class="chat-messages" id="chatMessages">
+    <button class="btn small secondary" id="loadMoreBtn" style="align-self:center;" onclick="loadMore()">بارگذاری پیام‌های قدیمی‌تر</button>
+    <% messages.forEach(function(m){ %>
+      <%- include('../partials/chat_message', {m: m, currentUserId: user.id, admin: admin, getRankTag: getRankTag}) %>
+    <% }) %>
+  </div>
+
+  <div class="typing-indicator" id="typingIndicator"></div>
+
+  <button id="scrollBottomBtn" class="scroll-bottom-btn" title="آخرین پیام" onclick="scrollToBottomBtn()">
+    <%- icon('chevron-down', 'icon-sm') %>
+    <span class="scroll-bottom-badge" id="scrollBottomBadge" style="display:none;">0</span>
+  </button>
+
+  <% if (ban) { %>
+    <div class="alert error flex items-center gap-2" style="margin:0 10px 10px;"><%- icon('ban', 'icon-sm') %> شما تا <%= new Date(ban.expires_at).toLocaleString('fa-IR') %> از ارسال پیام در پیام‌رسان محروم هستید.</div>
+  <% } else if (!canPost) { %>
+    <div class="alert info flex items-center gap-2" style="margin:0 10px 10px;">
+      <% if (topic.post_mode === 'specific_users') { %><%- icon('user', 'icon-sm') %> فقط کاربران مشخص‌شده و ادمین‌های پیام‌رسان می‌توانند در این تاپیک پیام ارسال کنند.<% } else { %><%- icon('lock', 'icon-sm') %> فقط ادمین‌های پیام‌رسان می‌توانند در این تاپیک پیام ارسال کنند.<% } %>
+    </div>
+  <% } else { %>
+  <div id="replyPreviewBox" class="reply-preview-box" style="display:none;"></div>
+  <div id="uploadProgressBox" class="upload-progress-box" style="display:none;">
+    <div class="upload-progress-icon"><%- icon('paperclip', 'icon-xs') %></div>
+    <div class="upload-progress-body">
+      <div class="upload-progress-label" id="uploadProgressLabel">در حال آپلود...</div>
+      <div class="upload-progress-track"><div class="upload-progress-fill" id="uploadProgressFill" style="width:0%;"></div></div>
+    </div>
+    <span class="upload-progress-pct" id="uploadProgressPct">۰٪</span>
+    <button type="button" class="upload-progress-cancel" id="uploadProgressCancel" title="لغو آپلود"><%- icon('close', 'icon-xs') %></button>
+  </div>
+  <div class="chat-input-bar">
+    <button class="icon-btn" id="attachBtn" title="ارسال فایل"><%- icon('paperclip', 'icon-sm') %></button>
+    <button class="icon-btn" id="voiceBtn" title="ضبط صدا"><%- icon('mic', 'icon-sm') %></button>
+    <input type="file" id="fileInput" accept=".mp3,.mp4,.m4a,.ogg,.webm,.wav,.jpg,.jpeg,.png" style="display:none;">
+    <textarea id="msgInput" rows="1" placeholder="پیام..." maxlength="1024"></textarea>
+    <button class="btn send-btn" id="sendBtn" title="ارسال"><%- icon('send', 'icon-sm') %></button>
+  </div>
+  <% } %>
+</div>
+
+<% if (admin) { %>
+<div class="modal-backdrop" id="topicSettingsModal" style="display:none;">
+  <div class="modal">
+    <h3 class="flex items-center gap-2"><%- icon('cog', 'icon-sm') %> تنظیمات تاپیک</h3>
+    <div class="field"><label>عنوان</label><input type="text" id="ts_title" value="<%= topic.title %>" maxlength="100"></div>
+    <div class="field"><label>آیکون</label><input type="text" id="ts_icon" value="<%= topic.icon %>" maxlength="10"></div>
+    <div class="field">
+      <label>توضیح روم (اختیاری — زیر عنوان در لیست تاپیک‌ها نمایش داده می‌شود)</label>
+      <textarea id="ts_description" maxlength="300" rows="2" placeholder="مثلاً: گفتگوی عمومی درباره بازی و رویدادها"><%= topic.description || '' %></textarea>
+    </div>
+    <div class="field">
+      <label>حالت ارسال پیام</label>
+      <select id="ts_post_mode" onchange="document.getElementById('ts_specific_users_box').style.display = this.value==='specific_users' ? 'block':'none';">
+        <option value="everyone" <%= topic.post_mode==='everyone'?'selected':'' %>>همه می‌توانند پیام دهند</option>
+        <option value="admin_only" <%= topic.post_mode==='admin_only'?'selected':'' %>>فقط ادمین‌ها</option>
+        <option value="specific_users" <%= topic.post_mode==='specific_users'?'selected':'' %>>فقط کاربران خاص + ادمین‌ها</option>
+      </select>
+    </div>
+    <div class="field" id="ts_specific_users_box" style="display:<%= topic.post_mode==='specific_users' ? 'block':'none' %>;">
+      <label>آیدی کاربران مجاز (با فاصله یا کاما جدا کنید)</label>
+      <input type="text" id="ts_allowed_users" value="<%= allowedUserIds.join(', ') %>" placeholder="مثلاً: 12, 45, 88">
+    </div>
+    <div class="field"><label>محدودیت ارسال (ثانیه)</label><input type="number" id="ts_rate_limit" value="<%= topic.rate_limit_seconds %>" min="0" max="600"></div>
+    <div class="field"><label>پاکسازی خودکار هر (ساعت)</label><input type="number" id="ts_clear_interval" value="<%= topic.clear_interval_hours || '' %>" min="1"></div>
+    <div class="field">
+      <label>ایموجی‌های مجاز برای ری‌اکشن (با فاصله یا کاما جدا کنید)</label>
+      <input type="text" id="ts_reaction_emojis" value="<%= allowedEmojis.join(' ') %>" placeholder="👍 ❤️ 😂 🔥 😮 😢">
+      <p class="muted" style="font-size:.8em; margin-top:4px;">ری‌اکشن ⭐ استار همیشه فعال است و جدا از این لیست، با امتیاز خریداری می‌شود.</p>
+    </div>
+    <div class="field flex"><input type="checkbox" id="ts_active" style="width:auto;" <%= topic.is_active ? 'checked' : '' %>><label style="margin:0;">فعال</label></div>
+    <div class="field flex"><input type="checkbox" id="ts_pinned" style="width:auto;" <%= topic.is_pinned ? 'checked' : '' %>><label style="margin:0;" class="flex items-center gap-1"><%- icon('pin', 'icon-xs') %> این تاپیک بالای لیست سنجاق شود</label></div>
+    <div class="flex-between">
+      <button class="btn" onclick="saveTopicSettings()"><%- icon('save', 'icon-sm') %> ذخیره</button>
+      <button class="btn secondary" onclick="closeTopicSettings()">بستن</button>
+    </div>
+    <hr style="border-color:rgba(255,255,255,.1); margin:16px 0;">
+    <div class="field">
+      <label class="flex items-center gap-1"><%- icon('photo', 'icon-sm') %> عکس پروفایل تاپیک (اختیاری)</label>
+      <input type="file" id="ts_image" accept=".jpg,.jpeg,.png,.webp">
+      <button type="button" class="btn small secondary" style="margin-top:8px;" onclick="uploadTopicImage()"><%- icon('upload', 'icon-sm') %> آپلود عکس</button>
+    </div>
+    <hr style="border-color:rgba(255,255,255,.1); margin:16px 0;">
+    <button class="btn danger flex items-center justify-center gap-2" style="width:100%;" onclick="clearChatNow()"><%- icon('trash', 'icon-sm') %> پاکسازی کامل چت (حذف همه پیام‌ها و فایل‌ها)</button>
+    <button class="btn danger flex items-center justify-center gap-2" style="width:100%; margin-top:8px;" onclick="deleteTopicNow()"><%- icon('close', 'icon-sm') %> حذف کامل تاپیک</button>
+  </div>
+</div>
+<% } %>
+
+<div id="reactionPickerHost"></div>
+
+<script>
+(function(){
+  const M = {
+    topicId: <%= topic.id %>,
+    currentUserId: <%= user.id %>,
+    admin: <%= admin ? 'true' : 'false' %>,
+    csrfToken: <%- jsonScript(csrf_token) %>,
+    rateLimitSeconds: <%= topic.rate_limit_seconds %>,
+    allowedEmojis: <%- jsonScript(allowedEmojis) %>,
+    starPrice: <%= starPrice %>,
+  };
+  window.__M = M;
+  const socket = window.__socket;
+  const chatBox = document.getElementById('chatMessages');
+  const msgInput = document.getElementById('msgInput');
+  const sendBtn = document.getElementById('sendBtn');
+  let replyToId = null;
+  let oldestId = <%= messages.length ? messages[0].id : 'null' %>;
+  let lastKnownId = <%= messages.length ? messages[messages.length-1].id : 'null' %>;
+
+  function scrollToBottom() { chatBox.scrollTop = chatBox.scrollHeight; }
+  function isNearBottom() { return chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 150; }
+  requestAnimationFrame(() => scrollToBottom());
+  initVoicePlayers(chatBox);
+
+  window.scrollToMsg = function(id) {
+    const el = chatBox.querySelector('[data-msg-id="' + id + '"]');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  // -------------------- دکمه «رفتن به آخرین پیام» (مثل تلگرام) --------------------
+  const scrollBtn = document.getElementById('scrollBottomBtn');
+  const scrollBadge = document.getElementById('scrollBottomBadge');
+  let unreadCount = 0;
+  function updateScrollBtn() {
+    if (!scrollBtn) return;
+    if (isNearBottom()) {
+      scrollBtn.style.display = 'none';
+      unreadCount = 0;
+      if (scrollBadge) scrollBadge.style.display = 'none';
+    } else {
+      scrollBtn.style.display = 'flex';
+    }
+  }
+  function bumpUnread() {
+    unreadCount++;
+    if (scrollBadge) { scrollBadge.textContent = unreadCount; scrollBadge.style.display = 'flex'; }
+  }
+  window.scrollToBottomBtn = function(){ scrollToBottom(); updateScrollBtn(); };
+  chatBox.addEventListener('scroll', updateScrollBtn);
+  updateScrollBtn();
+
+  // -------------------- وضعیت اتصال (مثل تلگرام: Connecting / Connected / Reconnecting) --------------------
+  function setConnStatus(state) {
+    const el = document.getElementById('connStatus');
+    if (!el) return;
+    const map = {
+      connecting:   { text: 'در حال اتصال...', cls: 'connecting' },
+      connected:    { text: 'متصل', cls: 'connected' },
+      reconnecting: { text: 'در حال اتصال مجدد...', cls: 'reconnecting' },
+      updating:     { text: 'در حال به‌روزرسانی...', cls: 'updating' },
+    };
+    const s = map[state] || map.connecting;
+    el.textContent = s.text;
+    el.className = 'conn-status ' + s.cls;
+  }
+
+  let joinRetries = 0;
+  let joinTimeoutHandle = null;
+  function joinTopicRoom(isRetry) {
+    if (!socket) return;
+    setConnStatus(isRetry ? 'reconnecting' : 'connecting');
+    socket.emit('messenger:join_topic', { topicId: M.topicId }, function (ack) {
+      clearTimeout(joinTimeoutHandle);
+      if (ack && ack.ok) {
+        setConnStatus('connected');
+        joinRetries = 0;
+        stopPolling(); // سوکت سالم است — پیام‌ها realtime می‌آیند، دیگر polling لازم نیست
+      } else {
+        scheduleRetry();
+      }
+    });
+    clearTimeout(joinTimeoutHandle);
+    joinTimeoutHandle = setTimeout(() => scheduleRetry(), 4000);
+  }
+  function scheduleRetry() {
+    joinRetries++;
+    if (joinRetries <= 8) setTimeout(() => joinTopicRoom(true), 1500);
+  }
+
+  if (socket) {
+    joinTopicRoom(false);
+    socket.on('connect', () => joinTopicRoom(false));
+    socket.on('disconnect', () => { setConnStatus('reconnecting'); startPolling(); }); // سوکت قطع شد → polling به‌عنوان fallback
+  } else {
+    startPolling(); // اصلاً سوکتی نیست → تنها راه، polling است
+  }
+
+  // ثبت با تأخیر: همین الان (در جریان همین ناوبری SPA) رویداد spa:navigated یک‌بار fire می‌شود؛
+  // اگر بدون تأخیر ثبت کنیم، بلافاصله خودمان را از روم leave می‌کنیم و realtime تا فرستادن اولین
+  // پیام کار نمی‌کند. با setTimeout(0) فقط برای «خروج بعدی» از این صفحه ثبت می‌شود.
+  setTimeout(function(){
+    document.addEventListener('spa:navigated', function(){
+      if (socket) socket.emit('messenger:leave_topic', { topicId: M.topicId });
+      stopPolling();
+    }, { once: true });
+  }, 0);
+
+  // -------------------- Polling fallback: تضمین می‌کنه حتی اگه سوکت مشکل داشته باشه،
+  // پیام جدید حداکثر تا چند ثانیه دیگه بدون رفرش دستی نمایش داده بشه --------------------
+  let pollTimer = null;
+  function startPolling() {
+    if (pollTimer) return;
+    pollTimer = setInterval(pollForNew, 4000);
+  }
+  function stopPolling() {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+  async function pollForNew() {
+    if (!lastKnownId) return;
+    try {
+      const res = await fetch('/messenger/api/topics/' + M.topicId + '/messages?after=' + lastKnownId);
+      const data = await res.json();
+      if (data.ok && data.messages.length) {
+        const near = isNearBottom();
+        data.messages.forEach(m => {
+          if (m.user_id !== M.currentUserId && !near) bumpUnread();
+          appendMessage(m, false);
+        });
+        if (near) scrollToBottom();
+        updateScrollBtn();
+      }
+    } catch (e) { /* silent */ }
+  }
+  window.escapeHtml = function(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  };
+
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+    return (n / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  // مثل تلگرام: عکس/ویدیو فقط وقتی کاربر روی آن کلیک کرد لود می‌شود
+  window.loadMedia = function(el) {
+    const src = el.dataset.src;
+    const type = el.dataset.type;
+    if (type === 'image') {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.onclick = () => window.open(src, '_blank');
+      img.src = src;
+      el.replaceWith(img);
+    } else if (type === 'video') {
+      const video = document.createElement('video');
+      video.src = src;
+      video.controls = true;
+      video.autoplay = true;
+      el.replaceWith(video);
+    }
+  };
+
+  window.renderReactions = function(m) {
+    const reactions = m.reactions || [];
+    const myReaction = m.myReaction || null;
+    const star = reactions.find(r => r.emoji === 'star');
+    const normal = reactions.filter(r => r.emoji !== 'star');
+    let html = '<div class="reaction-bar">';
+    if (star) {
+      html += `<button class="reaction-pill star${myReaction==='star'?' mine':''}" onclick="reactTo(${m.id},'star')">${icon('star','icon-xs')} ${star.count}</button>`;
+    }
+    normal.forEach(r => {
+      html += `<button class="reaction-pill${myReaction===r.emoji?' mine':''}" onclick="reactTo(${m.id},'${escapeHtml(r.emoji)}')">${r.emoji} ${r.count}</button>`;
+    });
+    html += `<button class="reaction-pill add" onclick="openReactionPicker(event, ${m.id})">${icon('smile','icon-xs')}${icon('plus','icon-xs')}</button>`;
+    html += '</div>';
+    return html;
+  };
+
+  window.renderMessage = function(m) {
+    const own = m.user_id === M.currentUserId ? ' own' : '';
+    const rankTag = window.__RANK_TAGS && window.__RANK_TAGS[m.rank];
+    const tagHtml = rankTag ? `<span class="rank-tag" style="color:${rankTag.color};background:${rankTag.bg}">${rankTag.label}</span>` : '';
+    let attachHtml = '';
+    if (m.attachment_id) {
+      const url = '/messenger/files/' + m.user_id + '/' + m.attachment_id;
+      if (m.file_kind === 'video') {
+        attachHtml = `<div class="chat-attachment"><div class="media-placeholder" data-src="${url}" data-type="video" onclick="loadMedia(this)"><span class="media-placeholder-icon media-placeholder-icon--play">${icon('play','icon')}</span><span class="media-placeholder-size">${fmtBytes(m.size_bytes)}</span></div></div>`;
+      } else if (m.file_kind === 'image') {
+        attachHtml = `<div class="chat-attachment"><div class="media-placeholder" data-src="${url}" data-type="image" onclick="loadMedia(this)"><span class="media-placeholder-icon">${icon('photo','icon')}</span><span class="media-placeholder-size">${fmtBytes(m.size_bytes)}</span></div></div>`;
+      } else {
+        const filenameHtml = (m.file_kind === 'audio' && m.original_name) ? `<div class="voice-filename">${escapeHtml(m.original_name)}</div>` : '';
+        attachHtml = `<div class="chat-attachment"><div class="voice-player">
+          <button type="button" class="voice-play-btn">${icon('play','icon-sm')}</button>
+          <div class="voice-body">${filenameHtml}<div class="voice-track"><div class="voice-track-fill"></div></div></div>
+          <span class="voice-time">0:00</span>
+          <audio class="voice-audio-el" preload="metadata" src="${url}"></audio>
+        </div></div>`;
+      }
+    }
+    const replyText = m.reply_is_deleted ? 'پیام حذف شده' : escapeHtml((m.reply_content || (m.reply_username ? 'پیوست' : 'پیام یافت نشد')).slice(0,80));
+    const replyHtml = m.reply_to_id ? `<div class="chat-reply-preview" style="cursor:pointer;" onclick="scrollToMsg(${m.reply_to_id})"><b class="chat-reply-uname">${escapeHtml(m.reply_username || '')}</b><div class="chat-reply-text">${replyText}</div></div>` : '';
+    const canDelete = M.admin || m.user_id === M.currentUserId;
+    const actions = [];
+    if (M.admin) actions.push(`<button onclick="pinMessage(${m.id}, ${m.is_pinned ? 'false' : 'true'})">${icon('pin','icon-xs')} ${m.is_pinned ? 'برداشتن پین' : 'پین'}</button>`);
+    if (canDelete) actions.push(`<button onclick="deleteMessage(${m.id})">${icon('trash','icon-xs')} حذف</button>`);
+    if (M.admin && m.user_id !== M.currentUserId) actions.push(`<button onclick="banUserPrompt(${m.user_id}, '${escapeHtml(m.username)}')">${icon('ban','icon-xs')} بن</button>`);
+    const replyPreviewText = m.attachment_id && !m.content ? 'پیوست' : (m.content||'');
+    actions.push(`<button onclick="replyTo(${m.id}, '${escapeHtml(replyPreviewText.slice(0,60))}', '${escapeHtml(m.username)}')">${icon('reply','icon-xs')} پاسخ</button>`);
+
+    return `<div class="chat-msg${own}" data-msg-id="${m.id}">
+      <img class="avatar" src="/profile/avatar/${m.user_id}" onclick="location.href='/profile/${m.user_id}'" alt="">
+      <div class="chat-bubble">
+        <div class="chat-msg-head">
+          <span class="uname" onclick="location.href='/profile/${m.user_id}'">${escapeHtml(m.username)}</span> ${tagHtml}
+        </div>
+        ${replyHtml}
+        <div class="chat-msg-content">${escapeHtml(m.content || '')}</div>
+        ${attachHtml}
+        <div class="chat-msg-time">${new Date(m.created_at).toLocaleTimeString('fa-IR', {hour:'2-digit', minute:'2-digit'})}</div>
+        ${renderReactions(m)}
+        <div class="chat-msg-actions">${actions.join('')}</div>
+      </div>
+    </div>`;
+  };
+
+  window.appendMessage = function(m, prepend) {
+    if (m.id > (lastKnownId || 0)) lastKnownId = m.id;
+    // اگر پیام قبلاً نمایش داده شده (echo پیام خودم یا تکرار از polling)، دوباره رندر نکن
+    // تا انیمیشن تکراری و حس «رفرش شدن» پیش نیاید. ری‌اکشن‌ها هندلر جدا دارند.
+    if (chatBox.querySelector('[data-msg-id="' + m.id + '"]')) return;
+    const div = document.createElement('div');
+    div.innerHTML = renderMessage(m);
+    const el = div.firstElementChild;
+    if (prepend) chatBox.insertBefore(el, chatBox.children[1]);
+    else chatBox.appendChild(el);
+    initVoicePlayers(el);
+  };
+
+  /* ---------------- پلیر سفارشی ویس/صدا (شبیه تلگرام) ---------------- */
+  function formatVoiceTime(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  let currentlyPlayingAudio = null;
+
+  function initVoicePlayers(container) {
+    const players = container.querySelectorAll ? container.querySelectorAll('.voice-player:not([data-inited])') : [];
+    players.forEach((player) => {
+      player.setAttribute('data-inited', '1');
+      const audio = player.querySelector('.voice-audio-el');
+      const playBtn = player.querySelector('.voice-play-btn');
+      const track = player.querySelector('.voice-track');
+      const fill = player.querySelector('.voice-track-fill');
+      const timeEl = player.querySelector('.voice-time');
+      if (!audio || !playBtn) return;
+
+      audio.addEventListener('loadedmetadata', () => {
+        if (isFinite(audio.duration)) timeEl.textContent = formatVoiceTime(audio.duration);
+      });
+      audio.addEventListener('timeupdate', () => {
+        if (audio.duration) {
+          fill.style.width = ((audio.currentTime / audio.duration) * 100) + '%';
+          timeEl.textContent = formatVoiceTime(audio.currentTime);
+        }
+      });
+      audio.addEventListener('play', () => {
+        if (currentlyPlayingAudio && currentlyPlayingAudio !== audio) currentlyPlayingAudio.pause();
+        currentlyPlayingAudio = audio;
+        playBtn.innerHTML = icon('pause', 'icon-sm');
+        player.classList.add('playing');
+      });
+      audio.addEventListener('pause', () => {
+        playBtn.innerHTML = icon('play', 'icon-sm');
+        player.classList.remove('playing');
+      });
+      audio.addEventListener('ended', () => {
+        fill.style.width = '0%';
+        timeEl.textContent = formatVoiceTime(audio.duration);
+      });
+
+      playBtn.addEventListener('click', () => {
+        if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+      });
+      if (track) track.addEventListener('click', (e) => {
+        if (!audio.duration) return;
+        const rect = track.getBoundingClientRect();
+        // نوار در RTL چیده شده؛ سمت راست = ابتدا
+        let ratio = (rect.right - e.clientX) / rect.width;
+        ratio = Math.min(1, Math.max(0, ratio));
+        audio.currentTime = ratio * audio.duration;
+      });
+    });
+  }
+
+  window.updateMessageReactions = function(messageId, reactions) {
+    // ری‌اکشن‌های نمایش داده شده رو آپدیت می‌کنیم بدون رندر کامل پیام (myReaction محلی حفظ می‌شه از data)
+    const el = chatBox.querySelector('[data-msg-id="' + messageId + '"] .reaction-bar');
+    if (!el) return;
+    // myReaction رو نمی‌دونیم مگه از data attribute بخونیم؛ ساده‌تره کل بار رو با احترام به دکمه‌های mine موجود بازسازی کنیم
+    const myBtn = el.querySelector('.mine');
+    const myEmoji = myBtn ? (myBtn.classList.contains('star') ? 'star' : myBtn.textContent.trim().split(' ')[0]) : null;
+    const fakeMsg = { id: messageId, reactions: reactions, myReaction: myEmoji };
+    el.outerHTML = renderReactions(fakeMsg);
+  };
+
+  if (socket) {
+    socket.on('messenger:new_message', function(m) {
+      if (m.topic_id !== M.topicId) return;
+      if (chatBox.querySelector('[data-msg-id="' + m.id + '"]')) return; // قبلاً نمایش داده شده (echo)
+      const near = isNearBottom();
+      const own = m.user_id === M.currentUserId;
+      appendMessage(m, false);
+      if (near || own) scrollToBottom(); // پایین چت هستی یا پیام خودته → برو پایین
+      else bumpUnread();                 // بالا رفته‌ای → فقط شمارنده را زیاد کن
+      updateScrollBtn();
+    });
+
+    socket.on('messenger:message_deleted', function(data) {
+      const el = chatBox.querySelector('[data-msg-id="' + data.messageId + '"]');
+      if (el) el.remove();
+    });
+
+    socket.on('messenger:reaction_changed', function(data) {
+      updateMessageReactions(data.messageId, data.reactions);
+    });
+
+    socket.on('messenger:chat_cleared', function(data) {
+      if (data.topicId === M.topicId) {
+        chatBox.innerHTML = '';
+        const notice = document.createElement('div');
+        notice.className = 'alert info';
+        notice.textContent = 'چت توسط ادمین پاکسازی شد.';
+        chatBox.appendChild(notice);
+      }
+    });
+
+    socket.on('messenger:you_were_banned', function(data) {
+      alert('شما از ارسال پیام در پیام‌رسان محروم شدید تا: ' + new Date(data.expiresAt).toLocaleString('fa-IR'));
+      location.reload();
+    });
+
+    socket.on('messenger:typing', function(data) {
+      const el = document.getElementById('typingIndicator');
+      if (!el) return;
+      el.textContent = data.username + ' در حال تایپ...';
+      clearTimeout(window.__typingTimeout);
+      window.__typingTimeout = setTimeout(() => { el.textContent = ''; }, 3000);
+    });
+  }
+
+  window.replyTo = function(id, preview, username) {
+    replyToId = id;
+    const box = document.getElementById('replyPreviewBox');
+    if (box) {
+      box.style.display = 'block';
+      box.innerHTML = '<div class="reply-preview-inner">' + icon('reply','icon-xs') +
+        '<div class="reply-preview-body"><b class="reply-preview-uname">' + escapeHtml(username || '') + '</b>' +
+        '<div class="reply-preview-text">' + escapeHtml(preview || '') + '</div></div>' +
+        '<button onclick="cancelReply()" class="reply-preview-close">' + icon('close','icon-xs') + '</button></div>';
+    }
+    msgInput && msgInput.focus();
+  };
+  window.cancelReply = function() { replyToId = null; const box = document.getElementById('replyPreviewBox'); if (box) box.style.display = 'none'; };
+
+  window.pinMessage = function(id, pinned) {
+    socket.emit('messenger:pin', { messageId: id, pinned: pinned }, function(res) {
+      if (!res.ok) alert(res.error || 'خطا');
+    });
+  };
+
+  window.deleteMessage = function(id) {
+    if (!confirm('این پیام حذف شود؟')) return;
+    socket.emit('messenger:delete', { messageId: id }, function(res) {
+      if (!res.ok) alert(res.error || 'خطا');
+    });
+  };
+
+  window.banUserPrompt = function(userId, username) {
+    const minutes = prompt('کاربر "' + username + '" برای چند دقیقه بن شود؟', '60');
+    if (!minutes) return;
+    const reason = prompt('دلیل (اختیاری):', '') || '';
+    socket.emit('messenger:ban', { userId: userId, minutes: parseInt(minutes, 10), reason: reason }, function(res) {
+      if (!res.ok) alert(res.error || 'خطا'); else alert('کاربر بن شد.');
+    });
+  };
+
+  // -------------------- ری‌اکشن --------------------
+  window.reactTo = function(messageId, emoji) {
+    socket.emit('messenger:react', { messageId: messageId, emoji: emoji }, function(res) {
+      if (!res.ok) alert(res.error || 'خطا در ثبت ری‌اکشن');
+      closeReactionPicker();
+    });
+  };
+
+  window.openReactionPicker = function(evt, messageId) {
+    closeReactionPicker();
+    const host = document.getElementById('reactionPickerHost');
+    const picker = document.createElement('div');
+    picker.className = 'reaction-picker';
+    let html = `<button class="star-option" title="Star (${M.starPrice} امتیاز)" onclick="reactTo(${messageId}, 'star')">${icon('star')}</button>`;
+    M.allowedEmojis.forEach(e => { html += `<button onclick="reactTo(${messageId}, '${escapeHtml(e)}')">${e}</button>`; });
+    picker.innerHTML = html;
+    const rect = evt.target.getBoundingClientRect();
+    picker.style.top = (window.scrollY + rect.bottom + 4) + 'px';
+    picker.style.left = (window.scrollX + rect.left) + 'px';
+    host.appendChild(picker);
+    setTimeout(() => document.addEventListener('click', closeReactionPickerOutside), 0);
+  };
+  function closeReactionPickerOutside(e) {
+    if (!e.target.closest('.reaction-picker') && !e.target.closest('.reaction-pill.add')) closeReactionPicker();
+  }
+  window.closeReactionPicker = function() {
+    document.getElementById('reactionPickerHost').innerHTML = '';
+    document.removeEventListener('click', closeReactionPickerOutside);
+  };
+
+  async function sendMessage(attachmentId) {
+    const content = msgInput.value.trim();
+    if (!content && !attachmentId) return;
+    sendBtn.disabled = true;
+    socket.emit('messenger:send', { topicId: M.topicId, content: content, attachmentId: attachmentId, replyToId: replyToId }, function(res) {
+      sendBtn.disabled = false;
+      if (res.ok) {
+        msgInput.value = '';
+        cancelReply();
+        appendMessage(res.message, false);
+        scrollToBottom();
+      } else {
+        alert(res.error || 'خطا در ارسال پیام');
+      }
+    });
+  }
+
+  if (sendBtn) {
+    sendBtn.addEventListener('click', () => sendMessage(null));
+    msgInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(null); }
+      else socket && socket.emit('messenger:typing', { topicId: M.topicId });
+    });
+  }
+
+  const attachBtn = document.getElementById('attachBtn');
+  const fileInput = document.getElementById('fileInput');
+  const uploadBox = document.getElementById('uploadProgressBox');
+  const uploadFill = document.getElementById('uploadProgressFill');
+  const uploadPct = document.getElementById('uploadProgressPct');
+  const uploadLabel = document.getElementById('uploadProgressLabel');
+  const uploadCancelBtn = document.getElementById('uploadProgressCancel');
+  let activeUploadXhr = null;
+
+  if (attachBtn) attachBtn.addEventListener('click', () => fileInput.click());
+  if (fileInput) fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    await uploadAndSend(file);
+    fileInput.value = '';
+  });
+  if (uploadCancelBtn) uploadCancelBtn.addEventListener('click', () => { if (activeUploadXhr) activeUploadXhr.abort(); });
+
+  function setUploadUiBusy(busy) {
+    if (attachBtn) attachBtn.disabled = busy;
+    if (voiceBtn) voiceBtn.disabled = busy;
+    sendBtn.disabled = busy;
+  }
+
+  function uploadAndSend(fileOrBlob, filename) {
+    return new Promise((resolve) => {
+      const fd = new FormData();
+      fd.append('file', fileOrBlob, filename || fileOrBlob.name || 'voice.webm');
+
+      setUploadUiBusy(true);
+      uploadBox.style.display = 'flex';
+      uploadFill.style.width = '0%';
+      uploadPct.textContent = '۰٪';
+      uploadLabel.textContent = 'در حال آپلود...';
+
+      const xhr = new XMLHttpRequest();
+      activeUploadXhr = xhr;
+      xhr.open('POST', '/messenger/api/upload');
+
+      xhr.upload.onprogress = (e) => {
+        if (!e.lengthComputable) return;
+        const pct = Math.round((e.loaded / e.total) * 100);
+        uploadFill.style.width = pct + '%';
+        uploadPct.textContent = pct.toLocaleString('fa-IR') + '٪';
+        if (pct >= 100) uploadLabel.textContent = 'در حال پردازش...';
+      };
+
+      function finish() {
+        activeUploadXhr = null;
+        uploadBox.style.display = 'none';
+        setUploadUiBusy(false);
+        resolve();
+      }
+
+      xhr.onload = async () => {
+        // آپلود ناقص یا ناموفق هرگز پیام ارسال نمی‌کند
+        if (xhr.status !== 200) { alert('خطا در آپلود فایل.'); finish(); return; }
+        let data;
+        try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
+        if (!data || !data.ok) { alert((data && data.error) || 'خطا در آپلود فایل.'); finish(); return; }
+        await sendMessage(data.attachmentId);
+        finish();
+      };
+      xhr.onerror = () => { alert('خطا در آپلود فایل. اتصال شما قطع شد.'); finish(); };
+      xhr.onabort = () => { finish(); };
+      xhr.send(fd);
+    });
+  }
+
+  const voiceBtn = document.getElementById('voiceBtn');
+  let mediaRecorder = null, chunks = [], recording = false;
+  if (voiceBtn) voiceBtn.addEventListener('click', async () => {
+    if (!recording) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(chunks, { type: 'audio/webm' });
+          stream.getTracks().forEach(t => t.stop());
+          await uploadAndSend(blob, 'voice.webm');
+        };
+        mediaRecorder.start();
+        recording = true;
+        voiceBtn.classList.add('recording');
+        voiceBtn.innerHTML = icon('stop', 'icon-sm');
+      } catch (e) {
+        alert('اجازه دسترسی به میکروفون داده نشد.');
+      }
+    } else {
+      mediaRecorder.stop();
+      recording = false;
+      voiceBtn.classList.remove('recording');
+      voiceBtn.innerHTML = icon('mic', 'icon-sm');
+    }
+  });
+
+  window.loadMore = async function() {
+    if (!oldestId) return;
+    const res = await fetch('/messenger/api/topics/' + M.topicId + '/messages?before=' + oldestId);
+    const data = await res.json();
+    if (data.ok && data.messages.length) {
+      const prevHeight = chatBox.scrollHeight;
+      data.messages.forEach(m => appendMessage(m, true));
+      oldestId = data.messages[0].id;
+      chatBox.scrollTop = chatBox.scrollHeight - prevHeight;
+    }
+  };
+
+  window.openTopicSettings = function() { document.getElementById('topicSettingsModal').style.display = 'flex'; };
+  window.closeTopicSettings = function() { document.getElementById('topicSettingsModal').style.display = 'none'; };
+  window.saveTopicSettings = async function() {
+    const res = await fetch('/messenger/api/topics/' + M.topicId, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        csrf_token: M.csrfToken,
+        title: document.getElementById('ts_title').value,
+        icon: document.getElementById('ts_icon').value,
+        description: document.getElementById('ts_description').value,
+        post_mode: document.getElementById('ts_post_mode').value,
+        allowed_user_ids: document.getElementById('ts_allowed_users').value,
+        rate_limit_seconds: document.getElementById('ts_rate_limit').value,
+        clear_interval_hours: document.getElementById('ts_clear_interval').value,
+        is_active: document.getElementById('ts_active').checked ? '1' : '0',
+        is_pinned: document.getElementById('ts_pinned').checked ? '1' : '0',
+        reaction_emojis: document.getElementById('ts_reaction_emojis').value,
+      })
+    });
+    const data = await res.json();
+    if (data.ok) location.reload(); else alert(data.error || 'خطا');
+  };
+  window.uploadTopicImage = async function() {
+    const fileInput = document.getElementById('ts_image');
+    if (!fileInput.files[0]) { alert('یک عکس انتخاب کنید.'); return; }
+    const fd = new FormData();
+    fd.append('csrf_token', M.csrfToken);
+    fd.append('image', fileInput.files[0]);
+    const res = await fetch('/messenger/api/topics/' + M.topicId + '/image', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.ok) { alert('عکس تاپیک بروزرسانی شد.'); location.reload(); } else alert(data.error || 'خطا');
+  };
+  window.clearChatNow = function() {
+    if (!confirm('همه پیام‌ها و فایل‌های این تاپیک برای همیشه حذف شوند؟')) return;
+    socket.emit('messenger:clear_chat', { topicId: M.topicId }, function(res) {
+      if (!res.ok) alert(res.error || 'خطا');
+    });
+  };
+  window.deleteTopicNow = async function() {
+    if (!confirm('این تاپیک برای همیشه حذف شود؟')) return;
+    const res = await fetch('/messenger/api/topics/' + M.topicId + '/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ csrf_token: M.csrfToken })
+    });
+    const data = await res.json();
+    if (data.ok) (window.__spaNavigate ? window.__spaNavigate('/messenger') : (location.href = '/messenger'));
+    else alert(data.error || 'خطا');
+  };
+})();
+</script>
+<%- include('../partials/footer') %>

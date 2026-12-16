@@ -1,0 +1,51 @@
+<%- include('../partials/admin_header', {title: title, active: active}) %>
+
+<h1 class="mt-0 flex items-center gap-2"><%- icon('photo', 'icon text-accent-400') %> فروشگاه پروفایل (آواتار قابل خرید)</h1>
+<% if (flash_success) { %><div class="alert success flex items-center gap-2"><%- icon('check-circle', 'icon-sm') %> <%= flash_success %></div><% } %>
+<% if (flash_error) { %><div class="alert error flex items-center gap-2"><%- icon('info', 'icon-sm') %> <%= flash_error %></div><% } %>
+
+<div class="card">
+  <h3 class="flex items-center gap-2"><%- icon('plus', 'icon-sm') %> افزودن آواتار جدید</h3>
+  <form method="POST" action="<%= adminBase %>/shop-avatars/create" enctype="multipart/form-data" class="grid grid-2">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+    <div class="field"><label>عنوان (اختیاری)</label><input type="text" name="title" maxlength="100"></div>
+    <div class="field"><label>قیمت (امتیاز)</label><input type="number" name="price" min="0" required value="500"></div>
+    <div class="field"><label>ترتیب نمایش</label><input type="number" name="sort_order" value="0"></div>
+    <div class="field"><label>عکس (jpg/png/webp)</label><input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required></div>
+    <div class="field"><label>محدودیت تعداد خرید (خالی = نامحدود)</label><input type="number" name="purchase_limit" min="1" placeholder="نامحدود"></div>
+    <div class="field"><label>رنک‌های مجاز به خرید (خالی = همه رنک‌ها، مثال: 0, 1)</label><input type="text" name="allowed_ranks" placeholder="مثلاً: 0, 1"></div>
+    <div style="grid-column:1/-1;"><button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> افزودن به فروشگاه</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="grid grid-4">
+    <% avatars.forEach(function(a){ var sold = purchaseCounts[a.id] || 0; var ranks = getAllowedRanks(a); %>
+      <div class="stat" style="padding:14px;">
+        <img src="<%= adminBase %>/shop-avatars/image/<%= a.id %>" style="width:70px;height:70px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.15);">
+        <div class="muted" style="font-size:.75em; margin-top:6px;">
+          فروش: <%= sold.toLocaleString('fa-IR') %><%= a.purchase_limit ? ' / ' + a.purchase_limit.toLocaleString('fa-IR') : ' (نامحدود)' %>
+        </div>
+        <form method="POST" action="<%= adminBase %>/shop-avatars/<%= a.id %>/update" style="margin-top:10px; text-align:right;">
+          <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+          <div class="field mb-0" style="margin-bottom:6px;"><input type="text" name="title" value="<%= a.title || '' %>" placeholder="عنوان" style="font-size:.85em; padding:6px;"></div>
+          <div class="field mb-0" style="margin-bottom:6px;"><input type="number" name="price" value="<%= a.price %>" style="font-size:.85em; padding:6px;"></div>
+          <div class="field mb-0" style="margin-bottom:6px;"><input type="number" name="sort_order" value="<%= a.sort_order %>" style="font-size:.85em; padding:6px;"></div>
+          <div class="field mb-0" style="margin-bottom:6px;"><input type="number" name="purchase_limit" min="1" value="<%= a.purchase_limit || '' %>" placeholder="نامحدود" style="font-size:.85em; padding:6px;" title="محدودیت تعداد خرید"></div>
+          <div class="field mb-0" style="margin-bottom:6px;"><input type="text" name="allowed_ranks" value="<%= ranks.join(', ') %>" placeholder="رنک‌های مجاز (خالی=همه)" style="font-size:.85em; padding:6px;"></div>
+          <div class="flex" style="margin-bottom:6px;">
+            <input type="checkbox" name="is_active" value="1" style="width:auto;" <%= a.is_active ? 'checked' : '' %>>
+            <label style="margin:0; font-size:.8em;">فعال</label>
+          </div>
+          <button type="submit" class="btn small flex items-center justify-center" style="width:100%;"><%- icon('save', 'icon-sm') %></button>
+        </form>
+        <form method="POST" action="<%= adminBase %>/shop-avatars/<%= a.id %>/delete" onsubmit="return confirm('حذف شود؟');" style="margin-top:4px;">
+          <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+          <button type="submit" class="btn small danger flex items-center justify-center gap-1" style="width:100%;"><%- icon('trash', 'icon-sm') %> حذف</button>
+        </form>
+      </div>
+    <% }) %>
+  </div>
+  <% if (!avatars.length) { %><p class="muted">هنوز آواتاری اضافه نشده.</p><% } %>
+</div>
+<%- include('../partials/footer') %>

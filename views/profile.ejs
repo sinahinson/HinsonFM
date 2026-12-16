@@ -1,0 +1,39 @@
+<%- include('partials/header', {title: title, active: active}) %>
+
+<% if (flash_success) { %><div class="alert success flex items-center gap-2"><%- icon('check-circle', 'icon-sm') %> <%= flash_success %></div><% } %>
+<% if (flash_error) { %><div class="alert error flex items-center gap-2"><%- icon('x-circle', 'icon-sm') %> <%= flash_error %></div><% } %>
+
+<div class="card page-enter" style="text-align:center;">
+  <img src="/profile/avatar/<%= profileUser.id %>" style="width:110px; height:110px; border-radius:50%; object-fit:cover; border:3px solid var(--gold); display:block; margin:0 auto;" alt="">
+  <h2 style="margin:12px 0 4px;"><%= profileUser.username %>
+    <% if (rankTag) { %><span class="rank-tag" style="color:<%= rankTag.color %>;background:<%= rankTag.bg %>; vertical-align:middle;"><%= rankTag.label %></span><% } %>
+  </h2>
+  <p class="muted" style="max-width:400px; margin:8px auto;"><%= profileUser.bio || (isSelf ? 'هنوز بایویی ننوشته‌اید.' : 'بایویی ثبت نشده.') %></p>
+  <p class="muted" style="font-size:.85em;">عضو از <%= new Date(profileUser.created_at).toLocaleDateString('fa-IR') %> &middot; امتیاز: <%= Number(profileUser.point).toLocaleString('fa-IR') %></p>
+</div>
+
+<% if (isSelf) { %>
+<div class="card page-enter">
+  <h3 class="flex items-center gap-2"><%- icon('photo', 'icon-sm') %> آواتار پروفایل</h3>
+  <p class="muted">آواتار فقط از فروشگاه امتیاز قابل انتخاب است.</p>
+  <a href="/shop" class="btn secondary"><%- icon('shop', 'icon-sm') %> رفتن به فروشگاه آواتار</a>
+</div>
+
+<div class="card page-enter">
+  <h3 class="flex items-center gap-2"><%- icon('pencil', 'icon-sm') %> بایو</h3>
+  <% if (profileUser.bio_unlocked) { %>
+    <form method="POST" action="/profile/update-bio">
+      <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+      <div class="field">
+        <label>بایو (حداکثر ۱۶۰ کاراکتر)</label>
+        <textarea name="bio" maxlength="160" rows="3"><%= profileUser.bio || '' %></textarea>
+      </div>
+      <button type="submit" class="btn"><%- icon('save', 'icon-sm') %> ذخیره بایو</button>
+    </form>
+  <% } else { %>
+    <p class="muted">برای نوشتن بایو، ابتدا باید آن را از فروشگاه امتیاز تهیه کنید.</p>
+    <a href="/shop" class="btn"><%- icon('shop', 'icon-sm') %> رفتن به فروشگاه</a>
+  <% } %>
+</div>
+<% } %>
+<%- include('partials/footer') %>

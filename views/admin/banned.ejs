@@ -1,0 +1,23 @@
+<%- include('../partials/header', {title: title, hideNav: true}) %>
+<div class="auth-page">
+  <div class="auth-box" style="text-align:center;">
+    <div class="flex items-center justify-center" style="color:var(--danger);"><%- icon('ban', 'icon-hero') %></div>
+    <h2 style="color:var(--danger);">دسترسی موقت مسدود شد</h2>
+    <p class="muted">به دلیل تلاش‌های ناموفق، دسترسی شما مسدود شده است.</p>
+    <div style="font-size:2.2em; font-weight:bold; color:var(--gold); margin:20px 0;" id="timer"><%= minutes %>:00</div>
+    <p class="muted">لطفاً بعداً تلاش کنید.</p>
+  </div>
+</div>
+<script>
+let minutes = <%= minutes %>;
+let seconds = 0;
+const timerEl = document.getElementById('timer');
+function updateTimer() {
+  if (minutes === 0 && seconds === 0) { location.reload(); return; }
+  if (seconds === 0) { minutes--; seconds = 59; } else { seconds--; }
+  timerEl.textContent = minutes + ':' + (seconds < 10 ? '0' + seconds : seconds);
+  setTimeout(updateTimer, 1000);
+}
+updateTimer();
+</script>
+<%- include('../partials/footer') %>

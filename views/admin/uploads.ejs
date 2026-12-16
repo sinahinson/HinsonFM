@@ -1,0 +1,133 @@
+<%- include('../partials/admin_header', {title: title, active: active}) %>
+<script>
+function fmtBytesJs(v) {
+  var num = Number(v) || 0;
+  if (num < 1024) return num + ' B';
+  if (num < 1024 * 1024) return (num / 1024).toFixed(0) + ' KB';
+  if (num < 1024 * 1024 * 1024) return (num / (1024 * 1024)).toFixed(1) + ' MB';
+  return (num / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+}
+</script>
+<%
+function fmtBytes(v) {
+  var num = Number(v) || 0;
+  if (num < 1024) return num + ' B';
+  if (num < 1024 * 1024) return (num / 1024).toFixed(0) + ' KB';
+  if (num < 1024 * 1024 * 1024) return (num / (1024 * 1024)).toFixed(1) + ' MB';
+  return (num / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+}
+var KIND_LABELS = { image: 'تصویر', video: 'ویدیو', audio: 'صدا', voice: 'ویس', file: 'فایل' };
+function kindIcon(k) { return k === 'video' ? 'play' : ((k === 'audio' || k === 'voice') ? 'mic' : 'paperclip'); }
+%>
+
+<% if (flash_success) { %><div class="alert success"><%= flash_success %></div><% } %>
+<% if (flash_error) { %><div class="alert error"><%= flash_error %></div><% } %>
+
+<div class="card">
+  <h1 class="flex items-center gap-2"><%- icon('folder', 'icon text-accent-400') %> فایل‌های آپلودشده</h1>
+  <p class="muted">مجموع <%= total.toLocaleString('fa-IR') %> فایل — حجم کل: <b class="text-accent-400"><%= fmtBytes(total_bytes) %></b></p>
+
+  <div class="flex" style="gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+    <a href="<%= adminBase %>/uploads<%= userSearch ? '?user=' + encodeURIComponent(userSearch) : '' %>" class="btn small <%= !kind ? '' : 'secondary' %>">همه</a>
+    <% ['image','video','audio','voice','file'].forEach(function(k){ %>
+      <a href="<%= adminBase %>/uploads?kind=<%= k %><%= userSearch ? '&user=' + encodeURIComponent(userSearch) : '' %>" class="btn small <%= kind===k ? '' : 'secondary' %>"><%= KIND_LABELS[k] %></a>
+    <% }) %>
+  </div>
+
+  <form method="GET" action="<%= adminBase %>/uploads" class="flex" style="gap:8px; max-width:420px; margin-bottom:14px;">
+    <% if (kind) { %><input type="hidden" name="kind" value="<%= kind %>"><% } %>
+    <input type="text" name="user" value="<%= userSearch %>" placeholder="آیدی یا نام کاربری آپلودکننده..." style="flex:1;">
+    <button type="submit" class="btn small"><%- icon('search', 'icon-xs') %> جستجو</button>
+    <% if (userSearch) { %><a href="<%= adminBase %>/uploads<%= kind ? '?kind=' + kind : '' %>" class="btn small secondary">پاک‌کردن</a><% } %>
+  </form>
+
+  <div id="filesGrid" class="grid grid-4">
+    <% files.forEach(function(f) { %>
+      <div class="stat" style="padding:12px; text-align:center;" data-file-id="<%= f.id %>">
+        <% if (f.file_kind === 'image') { %>
+          <a href="<%= adminBase %>/uploads/file/<%= f.id %>" target="_blank">
+            <img src="<%= adminBase %>/uploads/file/<%= f.id %>" style="width:100%; height:110px; object-fit:cover; border-radius:8px;" loading="lazy">
+          </a>
+        <% } else { %>
+          <a href="<%= adminBase %>/uploads/file/<%= f.id %>" target="_blank" style="display:flex; align-items:center; justify-content:center; height:110px; border-radius:8px; background:rgba(255,255,255,.04);">
+            <%- icon(kindIcon(f.file_kind), 'icon-lg text-accent-400') %>
+          </a>
+        <% } %>
+        <div style="margin-top:8px; font-size:.78em; word-break:break-all;"><%= f.original_name || f.stored_name %></div>
+        <div class="muted" style="font-size:.72em; margin-top:2px;">
+          <%= KIND_LABELS[f.file_kind] || f.file_kind %> · <%= fmtBytes(f.size_bytes) %>
+        </div>
+        <div class="muted" style="font-size:.72em;">
+          <% if (f.username) { %><a href="<%= adminBase %>/users?search=<%= f.username %>" class="foot-link"><%= f.username %></a><% } else { %>—<% } %>
+        </div>
+        <div class="muted" style="font-size:.7em;"><%= new Date(f.created_at).toLocaleDateString('fa-IR') %></div>
+        <form method="POST" action="<%= adminBase %>/uploads/<%= f.id %>/delete" onsubmit="return confirm('این فایل برای همیشه حذف شود؟');" style="margin-top:6px;">
+          <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+          <button type="submit" class="btn small danger flex items-center justify-center gap-1" style="width:100%;"><%- icon('trash', 'icon-xs') %> حذف</button>
+        </form>
+      </div>
+    <% }) %>
+  </div>
+  <% if (!files.length) { %><p class="muted">فایلی یافت نشد.</p><% } %>
+
+  <div style="text-align:center; margin-top:16px;">
+    <button id="loadMoreBtn" class="btn secondary small" style="display:<%= hasMore ? 'inline-flex' : 'none' %>;">نمایش فایل‌های بیشتر</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  var page = 1;
+  var kind = <%- JSON.stringify(kind) %>;
+  var userSearch = <%- JSON.stringify(userSearch) %>;
+  var csrfToken = <%- JSON.stringify(csrf_token) %>;
+  var adminBase = <%- JSON.stringify(adminBase) %>;
+  var KIND_LABELS = { image: 'تصویر', video: 'ویدیو', audio: 'صدا', voice: 'ویس', file: 'فایل' };
+  var btn = document.getElementById('loadMoreBtn');
+  var grid = document.getElementById('filesGrid');
+
+  function kindIconName(k) { return k === 'video' ? 'play' : ((k === 'audio' || k === 'voice') ? 'mic' : 'paperclip'); }
+
+  function cardHtml(f) {
+    var thumb;
+    if (f.file_kind === 'image') {
+      thumb = '<a href="' + adminBase + '/uploads/file/' + f.id + '" target="_blank"><img src="' + adminBase + '/uploads/file/' + f.id + '" style="width:100%;height:110px;object-fit:cover;border-radius:8px;" loading="lazy"></a>';
+    } else {
+      thumb = '<a href="' + adminBase + '/uploads/file/' + f.id + '" target="_blank" style="display:flex;align-items:center;justify-content:center;height:110px;border-radius:8px;background:rgba(255,255,255,.04);">' + (window.icon ? window.icon(kindIconName(f.file_kind), 'icon-lg text-accent-400') : '') + '</a>';
+    }
+    var name = (f.original_name || f.stored_name || '').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+    var uname = f.username ? '<a href="' + adminBase + '/users?search=' + encodeURIComponent(f.username) + '" class="foot-link">' + f.username + '</a>' : '—';
+    return '<div class="stat" style="padding:12px;text-align:center;" data-file-id="' + f.id + '">' + thumb +
+      '<div style="margin-top:8px;font-size:.78em;word-break:break-all;">' + name + '</div>' +
+      '<div class="muted" style="font-size:.72em;margin-top:2px;">' + (KIND_LABELS[f.file_kind] || f.file_kind) + ' · ' + fmtBytesJs(f.size_bytes) + '</div>' +
+      '<div class="muted" style="font-size:.72em;">' + uname + '</div>' +
+      '<div class="muted" style="font-size:.7em;">' + new Date(f.created_at).toLocaleDateString('fa-IR') + '</div>' +
+      '<form method="POST" action="' + adminBase + '/uploads/' + f.id + '/delete" onsubmit="return confirm(\'این فایل برای همیشه حذف شود؟\');" style="margin-top:6px;">' +
+      '<input type="hidden" name="csrf_token" value="' + csrfToken + '">' +
+      '<button type="submit" class="btn small danger" style="width:100%;">حذف</button></form></div>';
+  }
+
+  if (btn) {
+    btn.addEventListener('click', async function() {
+      btn.disabled = true;
+      btn.textContent = 'در حال بارگذاری...';
+      try {
+        const params = new URLSearchParams({ page: String(page + 1) });
+        if (kind) params.set('kind', kind);
+        if (userSearch) params.set('user', userSearch);
+        const res = await fetch(adminBase + '/uploads/api/list?' + params.toString());
+        const data = await res.json();
+        if (data.ok) {
+          page++;
+          data.files.forEach((f) => { grid.insertAdjacentHTML('beforeend', cardHtml(f)); });
+          btn.style.display = data.hasMore ? 'inline-flex' : 'none';
+        }
+      } catch (e) { /* شبکه در دسترس نبود؛ کاربر می‌تواند دوباره کلیک کند */ }
+      btn.disabled = false;
+      btn.textContent = 'نمایش فایل‌های بیشتر';
+    });
+  }
+})();
+</script>
+
+<%- include('../partials/footer') %>

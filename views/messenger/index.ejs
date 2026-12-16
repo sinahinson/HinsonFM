@@ -1,0 +1,153 @@
+<%- include('../partials/header', {title: title, active: active, bodyDataPage: 'messenger-list'}) %>
+<%- include('../partials/announcement', {scope: 'messenger'}) %>
+
+<div class="flex-between page-enter">
+  <h1 class="mt-0 flex items-center gap-2"><%- icon('chat', 'icon text-accent-400') %> پیام‌رسان</h1>
+  <% if (admin) { %><button class="btn" onclick="openCreateTopic()"><%- icon('plus', 'icon-sm') %> تاپیک جدید</button><% } %>
+</div>
+
+<div class="card page-enter">
+  <form id="searchForm" class="flex" onsubmit="return false;">
+    <input type="text" id="searchInput" placeholder="جستجوی تاپیک..." value="<%= search %>">
+    <button type="button" class="btn secondary" onclick="doSearch()"><%- icon('search', 'icon-sm') %></button>
+  </form>
+</div>
+
+<div id="topicsList" class="grid grid-2 page-enter"></div>
+<div style="text-align:center; margin-top:16px;">
+  <button class="btn secondary" id="loadMoreTopicsBtn" onclick="loadMoreTopics()" style="display:none;">تاپیک‌های بیشتر</button>
+</div>
+
+<% if (admin) { %>
+<div class="modal-backdrop" id="createTopicModal" style="display:none;">
+  <div class="modal">
+    <h3 class="flex items-center gap-2"><%- icon('plus', 'icon-sm') %> تاپیک جدید</h3>
+    <form id="createTopicForm">
+      <div class="field"><label>عنوان</label><input type="text" id="ct_title" required maxlength="100"></div>
+      <div class="field"><label>آیکون (اموجی)</label><input type="text" id="ct_icon" value="💬" maxlength="10"></div>
+      <div class="field">
+        <label>توضیح روم (اختیاری — زیر عنوان در لیست تاپیک‌ها نمایش داده می‌شود)</label>
+        <textarea id="ct_description" maxlength="300" rows="2" placeholder="مثلاً: گفتگوی عمومی درباره بازی و رویدادها"></textarea>
+      </div>
+      <div class="field">
+        <label>حالت ارسال پیام</label>
+        <select id="ct_post_mode" onchange="document.getElementById('ct_specific_users_box').style.display = this.value==='specific_users' ? 'block':'none';">
+          <option value="everyone">همه می‌توانند پیام دهند</option>
+          <option value="admin_only">فقط ادمین‌ها</option>
+          <option value="specific_users">فقط کاربران خاص + ادمین‌ها</option>
+        </select>
+      </div>
+      <div class="field" id="ct_specific_users_box" style="display:none;">
+        <label>آیدی کاربران مجاز (با فاصله یا کاما جدا کنید)</label>
+        <input type="text" id="ct_allowed_users" placeholder="مثلاً: 12, 45, 88">
+      </div>
+      <div class="field"><label>محدودیت ارسال (ثانیه)</label><input type="number" id="ct_rate_limit" value="5" min="0" max="600"></div>
+      <div class="field"><label>پاکسازی خودکار هر (ساعت - اختیاری)</label><input type="number" id="ct_clear_interval" min="1"></div>
+      <div class="flex-between">
+        <button type="submit" class="btn"><%- icon('save', 'icon-sm') %> ایجاد</button>
+        <button type="button" class="btn secondary" onclick="closeCreateTopic()">انصراف</button>
+      </div>
+    </form>
+  </div>
+</div>
+<% } %>
+
+<script>
+(function(){
+  const csrfToken = <%- jsonScript(csrf_token) %>;
+  const IS_ADMIN = <%= admin ? 'true' : 'false' %>;
+  const PER_PAGE = <%= perPage %>;
+  let currentOffset = 0;
+  let currentSearch = <%- jsonScript(search) %>;
+
+  const modeIcon = {
+    admin_only: <%- jsonScript(icon('lock', 'icon-xs')) %>,
+    specific_users: <%- jsonScript(icon('user', 'icon-xs')) %>,
+    everyone: <%- jsonScript(icon('chat', 'icon-xs')) %>,
+  };
+  const pinIcon = <%- jsonScript(icon('pin', 'icon-xs')) %>;
+  const clockIcon = <%- jsonScript(icon('clock', 'icon-xs')) %>;
+
+  function topicCardHtml(t) {
+    const pinBadge = t.is_pinned ? `<span class="badge gold inline-flex items-center gap-1">${pinIcon} سنجاق‌شده</span>` : '';
+    const modeText = t.post_mode === 'admin_only' ? 'فقط ادمین‌ها می‌توانند ارسال کنند'
+      : t.post_mode === 'specific_users' ? 'فقط کاربران خاص می‌توانند ارسال کنند'
+      : 'همه می‌توانند پیام دهند';
+    const mi = modeIcon[t.post_mode] || modeIcon.everyone;
+    const rateText = t.rate_limit_seconds > 0 ? ` &middot; <span class="inline-flex items-center gap-1">${clockIcon} ${t.rate_limit_seconds} ثانیه</span>` : '';
+    const descHtml = t.description
+      ? `<p class="topic-card-desc">${escapeHtmlLocal(t.description)}</p>`
+      : `<p class="topic-card-desc flex items-center gap-1">${mi} ${modeText}${rateText}</p>`;
+    const img = t.image_file
+      ? `<img src="/messenger/topic-image/${t.id}" class="topic-ava" alt="">`
+      : `<div class="topic-ava topic-ava-emoji">${t.icon || ''}</div>`;
+    return `<a href="/messenger/${t.id}" class="card topic-card${t.is_active ? '' : ' opacity-60'}">
+      ${img}
+      <div class="topic-card-body">
+        <div class="topic-card-title-row"><b>${escapeHtmlLocal(t.title)}</b> ${pinBadge}</div>
+        ${descHtml}
+      </div>
+    </a>`;
+  }
+  function escapeHtmlLocal(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  async function fetchTopics(offset, append) {
+    const res = await fetch('/messenger/api/topics-list?offset=' + offset + '&q=' + encodeURIComponent(currentSearch));
+    const data = await res.json();
+    if (!data.ok) return;
+    const list = document.getElementById('topicsList');
+    if (!list) return;
+    if (!append) list.innerHTML = '';
+    if (!data.topics.length && !append) {
+      list.innerHTML = '<div class="card muted">تاپیکی یافت نشد.</div>';
+    }
+    data.topics.forEach((t, i) => {
+      list.insertAdjacentHTML('beforeend', topicCardHtml(t));
+      const el = list.lastElementChild;
+      if (el) { el.style.animationDelay = (i * 40) + 'ms'; el.classList.add('item-enter'); }
+    });
+    currentOffset = offset + data.topics.length;
+    const more = document.getElementById('loadMoreTopicsBtn');
+    if (more) more.style.display = data.hasMore ? 'inline-flex' : 'none';
+  }
+
+  window.doSearch = function() {
+    currentSearch = document.getElementById('searchInput').value.trim();
+    fetchTopics(0, false);
+  };
+  const searchInput = document.getElementById('searchInput');
+  if (searchInput) searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+
+  window.loadMoreTopics = function() { fetchTopics(currentOffset, true); };
+
+  fetchTopics(0, false);
+
+  if (IS_ADMIN) {
+    window.openCreateTopic = function(){ document.getElementById('createTopicModal').style.display='flex'; };
+    window.closeCreateTopic = function(){ document.getElementById('createTopicModal').style.display='none'; };
+    const form = document.getElementById('createTopicForm');
+    if (form) form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      const res = await fetch('/messenger/api/topics', {
+        method: 'POST',
+        headers: {'Content-Type':'application/x-www-form-urlencoded'},
+        body: new URLSearchParams({
+          csrf_token: csrfToken,
+          title: document.getElementById('ct_title').value,
+          icon: document.getElementById('ct_icon').value,
+          description: document.getElementById('ct_description').value,
+          post_mode: document.getElementById('ct_post_mode').value,
+          allowed_user_ids: document.getElementById('ct_allowed_users').value,
+          rate_limit_seconds: document.getElementById('ct_rate_limit').value,
+          clear_interval_hours: document.getElementById('ct_clear_interval').value,
+        })
+      });
+      const data = await res.json();
+      if (data.ok) location.reload(); else alert(data.error || 'خطا');
+    });
+  }
+})();
+</script>
+<%- include('../partials/footer') %>

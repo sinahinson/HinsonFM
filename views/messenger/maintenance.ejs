@@ -1,0 +1,8 @@
+<%- include('../partials/header', {title: title, active: active}) %>
+<div class="card" style="text-align:center; padding:50px 20px;">
+  <div class="flex items-center justify-center text-accent-400"><%- icon('wrench', 'icon-hero') %></div>
+  <h2>پیام‌رسان در دست تعمیر</h2>
+  <p class="muted"><%= message %></p>
+  <a href="/panel" class="btn flex items-center gap-1" style="width:fit-content;margin:0 auto;"><%- icon('arrow-right', 'icon-sm') %> بازگشت به پنل</a>
+</div>
+<%- include('../partials/footer') %>

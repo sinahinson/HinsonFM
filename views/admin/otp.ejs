@@ -1,0 +1,44 @@
+<%- include('../partials/header', {title: title, hideNav: true}) %>
+<div class="auth-page">
+  <div class="auth-box" style="text-align:center;">
+    <div class="flex items-center justify-center text-accent-400"><%- icon('lock', 'icon-hero') %></div>
+    <h2>تایید هویت ادمین</h2>
+    <div class="alert success flex items-center gap-2" style="margin-bottom:16px;"><%- icon('check-circle', 'icon-sm') %> خوش آمدید: <b><%= adminUsername %></b></div>
+
+    <% if (otpError) { %><div class="alert error"><%= otpError %></div><% } %>
+    <% if (otpSuccess) { %><div class="alert success"><%= otpSuccess %></div><% } %>
+
+    <form method="POST" action="<%= adminBase %>/verify-otp">
+      <p class="muted">کد ارسال شده به بات بله ادمین را وارد کنید</p>
+      <input class="otp-input" type="text" name="otp_code" placeholder="------" maxlength="<%= otpLength %>"
+             pattern="[0-9]{<%= otpLength %>}" inputmode="numeric" autocomplete="one-time-code" required
+             style="margin-bottom:16px;">
+      <button type="submit" class="btn" style="width:100%;">تأیید کد</button>
+    </form>
+
+    <div id="countdown" style="color:var(--gold); margin-top:14px; font-size:.9em;"></div>
+
+    <% if (!hasActiveCode) { %>
+      <div class="alert info flex items-center gap-2" style="margin-top:16px;"><%- icon('info', 'icon-sm') %> <span><b>در حال ارسال کد...</b><br>کد تأیید به بات بله ادمین‌ها ارسال می‌شود.</span></div>
+    <% } %>
+
+    <p class="muted" style="font-size:.8em; margin-top:14px;">درخواست‌های باقیمانده: <%= remaining %></p>
+  </div>
+</div>
+<script>
+const expiryTime = <%= expiryTime * 1000 %>;
+function updateCountdown() {
+  const now = Date.now();
+  const remaining = Math.max(0, Math.floor((expiryTime - now) / 1000));
+  const m = Math.floor(remaining / 60), s = remaining % 60;
+  const el = document.getElementById('countdown');
+  if (remaining > 0) {
+    el.textContent = 'کد تا ' + m + ':' + (s < 10 ? '0'+s : s) + ' معتبر است';
+    setTimeout(updateCountdown, 1000);
+  } else {
+    el.textContent = 'کد منقضی شده است. لطفاً صفحه را رفرش کنید.';
+  }
+}
+updateCountdown();
+</script>
+<%- include('../partials/footer') %>

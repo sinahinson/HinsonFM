@@ -1,0 +1,22 @@
+<%- include('partials/header', {title: title, active: active}) %>
+<h1 class="mt-0 flex items-center gap-2 page-enter"><%- icon('chart', 'icon text-accent-400') %> وضعیت سیستم</h1>
+<div class="grid grid-3 page-enter">
+  <div class="stat">
+    <div class="value flex items-center justify-center">
+      <% if (dbOk) { %><%- icon('check-circle', 'icon-lg text-emerald-400') %><% } else { %><%- icon('x-circle', 'icon-lg text-red-400') %><% } %>
+    </div>
+    <div class="label">وضعیت دیتابیس</div>
+  </div>
+  <div class="stat">
+    <div class="value"><%= userCount.toLocaleString('fa-IR') %></div>
+    <div class="label">تعداد کاربران</div>
+  </div>
+  <div class="stat">
+    <div class="value"><%= activeRadios %></div>
+    <div class="label">رادیوهای فعال</div>
+  </div>
+</div>
+<div class="card page-enter">
+  <p class="muted flex items-center gap-1"><%- icon('clock', 'icon-xs') %> زمان سرور: <%= serverTime.toLocaleString('fa-IR') %></p>
+</div>
+<%- include('partials/footer') %>

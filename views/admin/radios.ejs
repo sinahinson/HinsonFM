@@ -1,0 +1,126 @@
+<%- include('../partials/admin_header', {title: title, active: active}) %>
+
+<h1 class="mt-0 flex items-center gap-2"><%- icon('radio', 'icon text-accent-400') %> مدیریت رادیو</h1>
+<% if (flash_success) { %><div class="alert success flex items-center gap-2"><%- icon('check-circle', 'icon-sm') %> <%= flash_success %></div><% } %>
+<% if (flash_error) { %><div class="alert error flex items-center gap-2"><%- icon('info', 'icon-sm') %> <%= flash_error %></div><% } %>
+
+<% if (!showForm) { %>
+  <div class="card"><a href="?add=1" class="btn flex items-center gap-1" style="width:fit-content;"><%- icon('plus', 'icon-sm') %> افزودن رادیو جدید</a></div>
+<% } %>
+
+<% if (showForm) { %>
+<div class="card">
+  <h3 class="flex items-center gap-2"><% if (editItem) { %><%- icon('pencil', 'icon-sm') %> ویرایش رادیو<% } else { %><%- icon('plus', 'icon-sm') %> افزودن رادیو جدید<% } %></h3>
+  <form method="POST" action="<%= adminBase %>/radios/save" class="grid grid-2">
+    <input type="hidden" name="csrf_token" value="<%= csrf_token %>">
+    <input type="hidden" name="action" value="<%= editItem ? 'edit' : 'add' %>">
+    <% if (editItem) { %><input type="hidden" name="id" value="<%= editItem.id %>"><% } %>
+    <div class="field"><label>عنوان</label><input type="text" name="title" required value="<%= editItem ? editItem.title : '' %>"></div>
+    <div class="field"><label>آیکون (اموجی)</label><input type="text" name="icon" maxlength="10" value="<%= editItem ? editItem.icon : '📻' %>"></div>
+    <div class="field" style="grid-column:1/-1;"><label>لینک استریم (Icecast/Shoutcast)</label><input type="text" name="stream_url" placeholder="http://..." value="<%= editItem ? (editItem.stream_url||'') : '' %>"></div>
+    <div class="field" style="grid-column:1/-1;">
+      <label>لینک مرجع فایل MP3 (اختیاری — فقط برای یادداشت؛ برای دانلود واقعی از دکمه‌ی زیر جدول استفاده کنید)</label>
+      <input type="text" name="mp3_url" placeholder="https://..." value="<%= editItem ? (editItem.mp3_url||'') : '' %>">
+    </div>
+    <div class="field"><label>رنگ</label><input type="color" name="color" value="<%= editItem ? editItem.color : '#ffd700' %>"></div>
+    <div class="field"><label>ترتیب نمایش</label><input type="number" name="sort_order" value="<%= editItem ? editItem.sort_order : 0 %>"></div>
+    <div class="field flex" style="grid-column:1/-1;"><input type="checkbox" name="is_active" value="1" style="width:auto;" <%= (!editItem || editItem.is_active) ? 'checked':'' %>><label style="margin:0;">فعال باشد</label></div>
+    <div class="field flex" style="grid-column:1/-1;">
+      <input type="checkbox" name="user_editable" value="1" style="width:auto;" <%= (editItem && editItem.user_editable) ? 'checked':'' %>>
+      <label style="margin:0;">کاربران خاص بتوانند لینک MP3 این رادیو را از پنل کاربری خودشان تغییر دهند</label>
+    </div>
+    <div class="field" style="grid-column:1/-1;">
+      <label>آیدی کاربران مجاز به ویرایش (با کاما یا فاصله جدا کنید — مثال: 12, 45, 90)</label>
+      <input type="text" name="editor_user_ids" placeholder="12, 45, 90" value="<%= editItem ? (JSON.parse(editItem.editor_user_ids || '[]').join(', ')) : '' %>">
+    </div>
+    <div style="grid-column:1/-1;" class="flex">
+      <button type="submit" class="btn flex items-center gap-1"><%- icon('save', 'icon-sm') %> ذخیره</button>
+      <a href="<%= adminBase %>/radios" class="btn secondary">انصراف</a>
+    </div>
+  </form>
+
+  <% if (editItem) { %>
+  <div style="border-top:1px solid rgba(255,255,255,.08); margin-top:16px; padding-top:14px;">
+    <h4 class="flex items-center gap-2" style="margin:0 0 6px;"><%- icon('note', 'icon-sm') %> دانلود لینک MP3 و پخش محلی (نه استریم زنده)</h4>
+    <p class="muted" style="margin-top:0;">
+      لینک مستقیم فایل MP3 را وارد کنید؛ سایت آن را یک‌بار دانلود و به‌صورت محلی ذخیره می‌کند و از همان فایل محلی پخش می‌شود (نه اتصال زنده به لینک).
+      <% if (editItem.mp3_stored_name) { %>
+        <br>فایل فعلی: <b class="text-emerald-400"><%= (editItem.mp3_size_bytes / 1024 / 1024).toFixed(1) %> مگابایت</b>
+        — دانلودشده در <%= editItem.mp3_downloaded_at ? new Date(editItem.mp3_downloaded_at).toLocaleString('fa-IR') : '-' %>
+      <% } else { %>
+        <br><span class="text-amber-400">هنوز فایل محلی دانلود نشده است.</span>
+      <% } %>
+    </p>
+    <div class="flex" style="gap:8px;">
+      <input type="text" id="mp3SourceUrl_<%= editItem.id %>" placeholder="https://example.com/song.mp3" style="flex:1;">
+      <button type="button" class="btn" onclick="downloadRadioMp3(<%= editItem.id %>)" id="mp3DownloadBtn_<%= editItem.id %>">
+        <%- icon('save', 'icon-sm') %> دانلود و جایگزینی
+      </button>
+    </div>
+    <div id="mp3DownloadMsg_<%= editItem.id %>" style="margin-top:8px;"></div>
+  </div>
+  <script>
+    async function downloadRadioMp3(id) {
+      const input = document.getElementById('mp3SourceUrl_' + id);
+      const btn = document.getElementById('mp3DownloadBtn_' + id);
+      const msg = document.getElementById('mp3DownloadMsg_' + id);
+      const url = input.value.trim();
+      if (!url) { msg.innerHTML = '<div class="alert error">لینک را وارد کنید.</div>'; return; }
+      btn.disabled = true;
+      msg.innerHTML = '<div class="muted">در حال دانلود، لطفاً صبر کنید...</div>';
+      try {
+        const res = await fetch('<%= adminBase %>/radios/' + id + '/download-mp3', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ csrf_token: '<%= csrf_token %>', source_url: url })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          msg.innerHTML = '<div class="alert success">دانلود موفق (' + (data.sizeBytes / 1024 / 1024).toFixed(1) + ' مگابایت). صفحه را رفرش کنید.</div>';
+        } else {
+          msg.innerHTML = '<div class="alert error">' + (data.error || 'خطا در دانلود.') + '</div>';
+        }
+      } catch (e) {
+        msg.innerHTML = '<div class="alert error">خطا در ارتباط با سرور. اتصال قطع شد اما سایت سالم است.</div>';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+  <% } %>
+</div>
+<% } %>
+
+<div class="card table-scroll">
+  <table>
+    <thead><tr><th>ID</th><th>عنوان</th><th>استریم</th><th>MP3 محلی</th><th>آیکون</th><th>رنگ</th><th>وضعیت</th><th>ترتیب</th><th>عملیات</th></tr></thead>
+    <tbody>
+      <% if (!radios.length) { %><tr><td colspan="9" class="muted" style="text-align:center;">رادیویی ثبت نشده.</td></tr><% } %>
+      <% radios.forEach(function(r){ %>
+        <tr>
+          <td><%= r.id %></td>
+          <td><%= r.title %></td>
+          <td style="word-break:break-all; max-width:200px;"><%= r.stream_url || '-' %></td>
+          <td>
+            <% if (r.mp3_stored_name) { %>
+              <span class="badge green"><%= (r.mp3_size_bytes / 1024 / 1024).toFixed(1) %> MB</span>
+            <% } else { %><span class="muted">—</span><% } %>
+            <% if (r.user_editable) { %><br><span class="badge gold" style="margin-top:4px;">قابل‌ویرایش توسط کاربر</span><% } %>
+          </td>
+          <td style="font-size:22px;"><%= r.icon %></td>
+          <td><span style="display:inline-block;width:22px;height:22px;background:<%= r.color %>;border-radius:4px;vertical-align:middle;"></span> <%= r.color %></td>
+          <td><span class="badge <%= r.is_active?'green':'red' %>"><%= r.is_active?'فعال':'غیرفعال' %></span></td>
+          <td><%= r.sort_order %></td>
+          <td class="flex">
+            <a href="?edit=<%= r.id %>" class="btn small"><%- icon('pencil', 'icon-sm') %></a>
+            <form method="POST" action="<%= adminBase %>/radios/toggle-active"><input type="hidden" name="csrf_token" value="<%= csrf_token %>"><input type="hidden" name="id" value="<%= r.id %>"><button class="btn small secondary" type="submit"><% if (r.is_active) { %><%- icon('pause', 'icon-sm') %><% } else { %><%- icon('play', 'icon-sm') %><% } %></button></form>
+            <form method="POST" action="<%= adminBase %>/radios/reorder"><input type="hidden" name="csrf_token" value="<%= csrf_token %>"><input type="hidden" name="id" value="<%= r.id %>"><input type="hidden" name="direction" value="up"><button class="btn small secondary" type="submit">▲</button></form>
+            <form method="POST" action="<%= adminBase %>/radios/reorder"><input type="hidden" name="csrf_token" value="<%= csrf_token %>"><input type="hidden" name="id" value="<%= r.id %>"><input type="hidden" name="direction" value="down"><button class="btn small secondary" type="submit">▼</button></form>
+            <form method="POST" action="<%= adminBase %>/radios/delete" onsubmit="return confirm('حذف شود؟');"><input type="hidden" name="csrf_token" value="<%= csrf_token %>"><input type="hidden" name="id" value="<%= r.id %>"><button class="btn small danger" type="submit"><%- icon('trash', 'icon-sm') %></button></form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/footer') %>

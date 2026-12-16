@@ -1,0 +1,9 @@
+<%- include('partials/header', {title: title, hideNav: true}) %>
+<div class="auth-page">
+  <div class="auth-box" style="text-align:center;">
+    <div class="flex items-center justify-center text-accent-400"><%- icon('wrench', 'icon-hero') %></div>
+    <h2 data-site-name><%= settings.site_name %></h2>
+    <p class="muted"><%= message %></p>
+  </div>
+</div>
+<%- include('partials/footer') %>

@@ -1,0 +1,30 @@
+<%
+// scope: 'site' یا 'messenger' - برای جدا نگه‌داشتن وضعیت "دیده شده" در localStorage
+var annTitle = scope === 'messenger' ? settings.messenger_announcement_title : settings.announcement_title;
+var annBody = scope === 'messenger' ? settings.messenger_announcement_body : settings.announcement_body;
+var annEnabled = scope === 'messenger' ? settings.messenger_announcement_enabled : settings.announcement_enabled;
+%>
+<% if (annEnabled && annTitle) { %>
+<div id="announcementModal-<%= scope %>" class="modal-backdrop" style="display:none;">
+  <div class="modal">
+    <h3 class="flex items-center gap-2"><%- icon('megaphone', 'icon-sm') %> <%= annTitle %></h3>
+    <p style="white-space:pre-wrap; line-height:1.8;"><%= annBody %></p>
+    <button class="btn" onclick="dismissAnnouncement_<%= scope %>()" style="width:100%;">متوجه شدم</button>
+  </div>
+</div>
+<script>
+(function(){
+  var STORAGE_KEY = 'announcement_seen_<%= scope %>';
+  var CURRENT = <%- jsonScript(annTitle + '\n' + annBody) %>;
+  if (localStorage.getItem(STORAGE_KEY) !== CURRENT) {
+    var modal = document.getElementById('announcementModal-<%= scope %>');
+    if (modal) modal.style.display = 'flex';
+  }
+  window.dismissAnnouncement_<%= scope %> = function () {
+    localStorage.setItem(STORAGE_KEY, CURRENT);
+    var modal = document.getElementById('announcementModal-<%= scope %>');
+    if (modal) modal.style.display = 'none';
+  };
+})();
+</script>
+<% } %>

@@ -1,0 +1,97 @@
+<%- include('../partials/admin_header', {title: title, active: active}) %>
+<%
+function fmtBytes(v) {
+  var num = Number(v) || 0;
+  if (num < 1024) return num + ' B';
+  if (num < 1024 * 1024) return (num / 1024).toFixed(0) + ' KB';
+  if (num < 1024 * 1024 * 1024) return (num / (1024 * 1024)).toFixed(1) + ' MB';
+  return (num / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+}
+function n(v) { return Number(v || 0).toLocaleString('fa-IR'); }
+var maxDay = Math.max(1, Math.max.apply(null, last7Days.map(function(d){ return d.count; })));
+%>
+
+<div class="card" style="text-align:center;">
+  <h1 class="flex items-center justify-center gap-2"><%- icon('cog', 'icon text-accent-400') %> پنل مدیریت</h1>
+  <p class="muted">خوش آمدید، <%= adminUsername %></p>
+  <div class="grid grid-4" style="margin-top:16px;">
+    <a href="<%= adminBase %>/radios" class="btn"><%- icon('radio', 'icon-sm') %> Radio Setting</a>
+    <a href="<%= adminBase %>/settings" class="btn"><%- icon('clipboard', 'icon-sm') %> Site Setting</a>
+    <a href="<%= adminBase %>/users" class="btn"><%- icon('users', 'icon-sm') %> User Management</a>
+    <a href="<%= adminBase %>/donates" class="btn"><%- icon('money', 'icon-sm') %> Donates</a>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-top:16px;">
+  <div class="stat">
+    <div class="value flex items-center justify-center gap-2"><%- icon('users', 'icon-lg text-accent-400') %> <%= n(onlineCount) %></div>
+    <div class="label">آنلاین (۲ دقیقه اخیر)</div>
+  </div>
+  <div class="stat">
+    <div class="value"><%= n(userStats.total) %></div>
+    <div class="label">کل کاربران</div>
+  </div>
+  <div class="stat">
+    <div class="value text-emerald-400"><%= n(userStats.today) %></div>
+    <div class="label">ثبت‌نام امروز</div>
+  </div>
+  <div class="stat">
+    <div class="value text-red-400"><%= n(userStats.banned) %></div>
+    <div class="label">مسدود شده</div>
+  </div>
+
+  <div class="stat">
+    <div class="value"><%= n(msgStats.total) %></div>
+    <div class="label">کل پیام‌های پیام‌رسان</div>
+  </div>
+  <div class="stat">
+    <div class="value text-emerald-400"><%= n(msgStats.today) %></div>
+    <div class="label">پیام امروز</div>
+  </div>
+  <div class="stat">
+    <div class="value"><%= n(topicCount) %></div>
+    <div class="label">تعداد روم‌ها</div>
+  </div>
+  <div class="stat">
+    <div class="value"><%= n(userStats.ranked) %></div>
+    <div class="label">کاربران دارای رنک</div>
+  </div>
+
+  <div class="stat">
+    <div class="value"><%= n(donateStats.c) %></div>
+    <div class="label">تعداد دونیت‌ها</div>
+  </div>
+  <div class="stat">
+    <div class="value text-accent-400"><%= n(donateStats.total_amount) %></div>
+    <div class="label">مجموع مبلغ دونیت (تومان)</div>
+  </div>
+  <div class="stat">
+    <div class="value"><%= n(avatarSalesCount) %></div>
+    <div class="label">آواتار فروخته‌شده</div>
+  </div>
+  <div class="stat">
+    <div class="value"><%= n(attachmentStats.c) %></div>
+    <div class="label">فایل آپلودشده در چت</div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <h3 class="flex items-center gap-2"><%- icon('users', 'icon-sm') %> ثبت‌نام ۷ روز اخیر</h3>
+  <div style="display:flex; align-items:flex-end; gap:10px; height:120px; padding-top:10px;">
+    <% last7Days.forEach(function(d) { %>
+      <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end;">
+        <div class="muted" style="font-size:.75em;"><%= d.count %></div>
+        <div style="width:100%; max-width:36px; border-radius:6px 6px 0 0; background:linear-gradient(180deg, #f5c518, rgba(245,197,24,.25)); height:<%= Math.max(4, Math.round((d.count / maxDay) * 90)) %>px;"></div>
+        <div class="muted" style="font-size:.7em;"><%= d.label %></div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <h3 class="flex items-center gap-2"><%- icon('folder', 'icon-sm') %> فضای ذخیره‌سازی فایل‌های چت</h3>
+  <p class="muted" style="margin:0;">مجموع حجم <%= n(attachmentStats.c) %> فایل آپلودشده: <b class="text-accent-400"><%= fmtBytes(attachmentStats.total_bytes) %></b></p>
+  <a href="<%= adminBase %>/uploads" class="btn secondary" style="margin-top:10px;"><%- icon('folder', 'icon-sm') %> مشاهده‌ی فایل‌های آپلودشده</a>
+</div>
+
+<%- include('../partials/footer') %>

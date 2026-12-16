@@ -1,0 +1,221 @@
+<%- include('partials/header', {title: title, active: active}) %>
+<meta name="csrf-token" content="<%= csrfToken %>">
+
+<h1 class="mt-0 flex items-center gap-2 page-enter"><%- icon('shop', 'icon text-accent-400') %> فروشگاه امتیاز</h1>
+<p class="muted flex items-center gap-1"><%- icon('star', 'icon-xs') %> امتیاز شما: <span id="userPoints" style="color:var(--gold); font-weight:bold;"><%= Number(user.point).toLocaleString('fa-IR') %></span></p>
+
+<div id="shopClosedNotice" class="alert info flex items-center gap-2" style="<%= shopEnabled ? 'display:none;' : '' %>">
+  <%- icon('info', 'icon-sm') %> فروشگاه در حال حاضر توسط مدیریت غیرفعال شده است.
+</div>
+
+<div class="grid grid-3 page-enter">
+  <div class="card">
+    <h3 class="flex items-center gap-2"><%- icon('gift', 'icon-sm') %> ظرفیت کد معرف</h3>
+    <p class="muted">ظرفیت فعلی: <span id="referralCapacity"><%= max_referral %></span> نفر</p>
+    <p class="muted">هزینه: <%= referralPrice.toLocaleString('fa-IR') %> امتیاز</p>
+    <button class="btn" data-shop-action onclick="buyReferral()" <%= shopEnabled ? '' : 'disabled' %>><%- icon('shop', 'icon-sm') %> خرید یک واحد</button>
+  </div>
+
+  <div class="card">
+    <h3 class="flex items-center gap-2"><%- icon('users', 'icon-sm') %> ظرفیت نشست همزمان</h3>
+    <p class="muted">نشست‌های همزمان فعلی: <span id="sessionCapacity"><%= user.max_sessions %></span></p>
+    <p class="muted">هزینه: <%= sessionPrice.toLocaleString('fa-IR') %> امتیاز</p>
+    <button class="btn" data-shop-action onclick="buySession()" <%= shopEnabled ? '' : 'disabled' %>><%- icon('shop', 'icon-sm') %> خرید یک واحد</button>
+  </div>
+
+  <div class="card">
+    <h3 class="flex items-center gap-2"><%- icon('lock', 'icon-sm') %> محتوای ویژه حامیان مالی</h3>
+    <p class="muted">فقط برای حامیان مالی (rank=1)</p>
+    <p class="muted">هزینه: <%= contentPrice.toLocaleString('fa-IR') %> امتیاز</p>
+    <button class="btn" data-shop-action onclick="view18()" <%= shopEnabled ? '' : 'disabled' %>><%- icon('info', 'icon-sm') %> مشاهده</button>
+    <div id="content18" style="margin-top:12px; display:none;" class="alert info"></div>
+  </div>
+
+  <div class="card">
+    <h3 class="flex items-center gap-2"><%- icon('pencil', 'icon-sm') %> باز کردن بایو پروفایل</h3>
+    <p class="muted">امکان نوشتن بایو در پروفایل شما</p>
+    <p class="muted">هزینه: <%= bioPrice.toLocaleString('fa-IR') %> امتیاز (یک‌بار)</p>
+    <% if (bioUnlocked) { %>
+      <span class="badge green flex items-center gap-1 w-fit"><%- icon('check', 'icon-xs') %> خریداری شده</span>
+      <a href="/profile/<%= user.id %>" class="btn small secondary" style="margin-top:8px;">رفتن به پروفایل</a>
+    <% } else { %>
+      <button class="btn" data-shop-action onclick="buyBio()" <%= shopEnabled ? '' : 'disabled' %>><%- icon('shop', 'icon-sm') %> خرید</button>
+    <% } %>
+  </div>
+</div>
+
+<div class="card page-enter">
+  <h3 class="flex items-center gap-2"><%- icon('photo', 'icon-sm') %> فروشگاه آواتار پروفایل</h3>
+  <p class="muted" style="margin-top:-6px;">آواتار پروفایل شما فقط از همین گالری قابل انتخاب است.</p>
+  <% if (!avatarData.length) { %>
+    <p class="muted">هنوز آواتاری در فروشگاه اضافه نشده.</p>
+  <% } else { %>
+    <div class="field" style="max-width:320px;">
+      <input type="text" id="avatarSearchInput" placeholder="جستجوی آواتار..." oninput="filterAvatars()">
+    </div>
+    <div class="grid grid-4" id="avatarGrid"></div>
+    <p class="muted" id="avatarNoResults" style="display:none; margin-top:10px;">آواتاری با این نام یافت نشد.</p>
+    <div style="text-align:center; margin-top:14px;">
+      <button class="btn secondary small" id="avatarLoadMoreBtn" onclick="loadMoreAvatars()" style="display:none;">نمایش بیشتر</button>
+    </div>
+    <script id="avatarDataJson" type="application/json"><%- jsonScript(avatarData) %></script>
+  <% } %>
+</div>
+
+<div id="shopMsg"></div>
+
+<script>
+var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+var SHOP_ENABLED = <%- jsonScript(shopEnabled) %>;
+
+function escapeHtmlShop(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showMsg(text, ok) {
+  const el = document.getElementById('shopMsg');
+  el.innerHTML = '<div class="alert ' + (ok ? 'success' : 'error') + '">' + text + '</div>';
+  setTimeout(() => { el.innerHTML = ''; }, 4000);
+}
+
+function updatePoints(p) {
+  document.getElementById('userPoints').textContent = Number(p).toLocaleString('fa-IR');
+}
+
+/* ---------------- گالری آواتار: صفحه‌بندی + جستجوی کامل ---------------- */
+var AVATAR_PAGE_SIZE = 10;
+var AVATAR_LOAD_MORE_SIZE = 15;
+var avatarAllData = [];
+var avatarShownCount = 0;
+
+function avatarCardHtml(a) {
+  const displayTitle = a.title || ('آواتار #' + a.id);
+  let actionHtml;
+  if (a.active) {
+    actionHtml = '<span class="badge gold" style="margin-top:6px;">فعال</span>';
+  } else if (a.owned) {
+    actionHtml = `<form method="POST" action="/profile/set-avatar" style="margin-top:6px;">
+      <input type="hidden" name="csrf_token" value="${escapeHtmlShop(csrfToken)}">
+      <input type="hidden" name="avatar_id" value="${a.id}">
+      <button class="btn small secondary" type="submit">فعال‌سازی</button>
+    </form>`;
+  } else if (!a.rankOk) {
+    actionHtml = `<button class="btn small secondary" disabled style="margin-top:6px;" title="رنک شما اجازه خرید ندارد">${icon('lock','icon-xs')} غیرمجاز</button>`;
+  } else if (a.soldOut) {
+    actionHtml = '<button class="btn small secondary" disabled style="margin-top:6px;">تمام شد</button>';
+  } else {
+    actionHtml = `<button class="btn small" data-shop-action onclick="buyAvatar(${a.id})" ${SHOP_ENABLED ? '' : 'disabled'} style="margin-top:6px;">${icon('shop','icon-xs')} خرید</button>`;
+  }
+  const limitHtml = a.purchaseLimit
+    ? `<div class="muted" style="font-size:.75em;">${a.soldOut ? 'ظرفیت تکمیل شده' : ('باقی‌مانده: ' + a.remaining.toLocaleString('fa-IR'))}</div>` : '';
+  const ranksHtml = a.rankLabels && a.rankLabels.length
+    ? `<div class="muted" style="font-size:.75em;">مخصوص: ${escapeHtmlShop(a.rankLabels.join('، '))}</div>` : '';
+  return `<div class="stat avatar-shop-item" style="padding:14px;">
+    <img src="/profile/shop-avatar/${a.id}" style="width:70px;height:70px;border-radius:50%;object-fit:cover;border:2px solid ${a.active ? '#f5c518' : 'rgba(255,255,255,.15)'}; display:block; margin:0 auto;" loading="lazy">
+    <div style="margin-top:8px; font-size:.85em;">${escapeHtmlShop(displayTitle)}</div>
+    <div class="muted" style="font-size:.8em;">${a.price.toLocaleString('fa-IR')} امتیاز</div>
+    ${limitHtml}
+    ${ranksHtml}
+    ${actionHtml}
+  </div>`;
+}
+
+function renderAvatarGrid(items) {
+  document.getElementById('avatarGrid').innerHTML = items.map(avatarCardHtml).join('');
+  document.getElementById('avatarNoResults').style.display = items.length === 0 ? 'block' : 'none';
+}
+
+function renderAvatarPage() {
+  avatarShownCount = Math.min(AVATAR_PAGE_SIZE, avatarAllData.length);
+  renderAvatarGrid(avatarAllData.slice(0, avatarShownCount));
+  updateLoadMoreBtn();
+}
+
+function loadMoreAvatars() {
+  avatarShownCount = Math.min(avatarShownCount + AVATAR_LOAD_MORE_SIZE, avatarAllData.length);
+  renderAvatarGrid(avatarAllData.slice(0, avatarShownCount));
+  updateLoadMoreBtn();
+}
+
+function updateLoadMoreBtn() {
+  const btn = document.getElementById('avatarLoadMoreBtn');
+  if (!btn) return;
+  const searching = document.getElementById('avatarSearchInput').value.trim() !== '';
+  btn.style.display = (!searching && avatarShownCount < avatarAllData.length) ? '' : 'none';
+}
+
+function filterAvatars() {
+  const q = document.getElementById('avatarSearchInput').value.trim().toLowerCase();
+  if (!q) {
+    renderAvatarPage();
+    return;
+  }
+  // جستجو همیشه بین همه‌ی آواتارها انجام می‌شود، نه فقط موارد بارگذاری‌شده
+  const matches = avatarAllData.filter((a) => (a.title || ('آواتار #' + a.id)).toLowerCase().includes(q));
+  renderAvatarGrid(matches);
+  updateLoadMoreBtn();
+}
+
+(function initAvatarShop() {
+  const dataEl = document.getElementById('avatarDataJson');
+  if (!dataEl) return;
+  try { avatarAllData = JSON.parse(dataEl.textContent); } catch (e) { avatarAllData = []; }
+  renderAvatarPage();
+})();
+
+async function post(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Object.assign({ csrf_token: csrfToken }, body || {}))
+  });
+  return res.json();
+}
+
+async function buyReferral() {
+  const data = await post('/shop/buy-referral-capacity');
+  if (data.success) {
+    updatePoints(data.new_points);
+    document.getElementById('referralCapacity').textContent = data.new_max;
+    showMsg('ظرفیت کد معرف افزایش یافت.', true);
+  } else showMsg(data.error, false);
+}
+
+async function buySession() {
+  const data = await post('/shop/buy-session-capacity');
+  if (data.success) {
+    updatePoints(data.new_points);
+    document.getElementById('sessionCapacity').textContent = data.new_max_sessions;
+    showMsg('ظرفیت نشست افزایش یافت.', true);
+  } else showMsg(data.error, false);
+}
+
+async function view18() {
+  const data = await post('/shop/view-18plus');
+  if (data.success) {
+    updatePoints(data.new_points);
+    const box = document.getElementById('content18');
+    box.style.display = 'block';
+    box.textContent = data.content;
+  } else showMsg(data.error, false);
+}
+
+async function buyBio() {
+  const data = await post('/shop/buy-bio-unlock');
+  if (data.success) {
+    updatePoints(data.new_points);
+    showMsg('بایو باز شد! صفحه را رفرش کنید.', true);
+    setTimeout(() => location.reload(), 1200);
+  } else showMsg(data.error, false);
+}
+
+async function buyAvatar(avatarId) {
+  const data = await post('/shop/buy-avatar', { avatar_id: avatarId });
+  if (data.success) {
+    updatePoints(data.new_points);
+    showMsg('آواتار خریداری و فعال شد!', true);
+    setTimeout(() => location.reload(), 1200);
+  } else showMsg(data.error, false);
+}
+</script>
+<%- include('partials/footer') %>

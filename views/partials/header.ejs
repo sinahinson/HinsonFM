@@ -1,0 +1,74 @@
+<% if (typeof isFragment === 'undefined' || !isFragment) { %>
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title + ' | ' + settings.site_name : settings.site_name %></title>
+  <link rel="icon" href="/public/assets/favicon.png">
+  <link rel="stylesheet" href="/public/css/style.css?v=<%= assetVersion %>">
+</head>
+<body data-page="<%= typeof bodyDataPage !== 'undefined' ? bodyDataPage : '' %>">
+<% if (typeof hideNav === 'undefined' || !hideNav) { %>
+<div class="topbar">
+  <div class="brand" data-site-name><%- icon('sparkles', 'icon text-accent-400') %> <%= settings.site_name %></div>
+  <button class="nav-toggle" id="navToggle" aria-label="منو"><%- icon('menu', 'icon-sm') %></button>
+  <nav id="mainNav">
+    <a href="/panel" class="<%= typeof active !== 'undefined' && active==='panel' ? 'active' : '' %>"><%- icon('user', 'icon-sm') %> پنل کاربری</a>
+    <a href="/panel/settings" class="<%= typeof active !== 'undefined' && active==='panel_settings' ? 'active' : '' %>"><%- icon('cog', 'icon-sm') %> تنظیمات</a>
+    <a href="/messenger" class="<%= typeof active !== 'undefined' && active==='messenger' ? 'active' : '' %>"><%- icon('chat', 'icon-sm') %> پیام‌رسان</a>
+    <a href="/radio" class="<%= typeof active !== 'undefined' && active==='radio' ? 'active' : '' %>"><%- icon('radio', 'icon-sm') %> رادیو</a>
+    <a href="/shop" class="<%= typeof active !== 'undefined' && active==='shop' ? 'active' : '' %>"><%- icon('shop', 'icon-sm') %> فروشگاه امتیاز</a>
+    <a href="/donate" class="<%= typeof active !== 'undefined' && active==='donate' ? 'active' : '' %>"><%- icon('heart', 'icon-sm') %> حمایت مالی</a>
+    <a href="/status" class="<%= typeof active !== 'undefined' && active==='status' ? 'active' : '' %>"><%- icon('chart', 'icon-sm') %> وضعیت</a>
+    <a href="/logout" data-no-spa><%- icon('logout', 'icon-sm') %> خروج</a>
+  </nav>
+</div>
+<script>
+(function(){
+  const btn = document.getElementById('navToggle');
+  const nav = document.getElementById('mainNav');
+  if (btn && nav) btn.addEventListener('click', function(){ nav.classList.toggle('open'); });
+  document.addEventListener('click', function(e){ if (nav && btn && !nav.contains(e.target) && !btn.contains(e.target)) nav.classList.remove('open'); });
+  // با کلیک روی هر لینک منو، منو بسته شود (چه ناوبری SPA باشد چه بارگذاری کامل صفحه)
+  if (nav) nav.addEventListener('click', function(e){ if (e.target.closest('a')) nav.classList.remove('open'); });
+  // شبکه اطمینان: بعد از هر ناوبری SPA هم منو بسته باشد
+  document.addEventListener('spa:navigated', function(){ if (nav) nav.classList.remove('open'); });
+})();
+</script>
+<% } %>
+
+<div id="miniPlayerBar">
+  <div class="mp-icon" id="mpIcon">
+    <%- icon('radio', 'icon') %>
+    <div class="mp-eq" id="mpEq"><span></span><span></span><span></span><span></span></div>
+  </div>
+  <div class="mp-info">
+    <div class="mp-title" id="mpTitle">—</div>
+    <div class="mp-status" id="mpStatus"><span class="mp-status-dot" id="mpStatusDot"></span><span id="mpStatusText">آماده</span></div>
+  </div>
+  <button id="mpRetryBtn" onclick="RadioPlayer.retry()" title="تلاش مجدد" style="display:none;"><%- icon('refresh', 'icon-sm') %></button>
+  <button id="mpToggleBtn" onclick="RadioPlayer.toggle()" title="پخش/توقف"><%- icon('pause', 'icon-sm') %></button>
+  <button onclick="RadioPlayer.stop()" title="بستن"><%- icon('close', 'icon-sm') %></button>
+  <audio id="globalAudio" preload="none"></audio>
+</div>
+
+<script>window.__maintenanceMode = <%- jsonScript(!!settings.maintenance_mode) %>;
+window.__RANK_TAGS = <%- jsonScript(rankTags) %>;</script>
+<script>
+(function(){
+  function setTopbarH() {
+    var tb = document.querySelector('.topbar');
+    document.documentElement.style.setProperty('--topbar-h', (tb ? tb.offsetHeight : 60) + 'px');
+  }
+  setTopbarH();
+  window.addEventListener('resize', setTopbarH);
+})();
+</script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/public/js/icons.js?v=<%= assetVersion %>"></script>
+<script src="/public/js/realtime.js?v=<%= assetVersion %>"></script>
+<script src="/public/js/player.js?v=<%= assetVersion %>"></script>
+<script src="/public/js/spa-shell.js?v=<%= assetVersion %>"></script>
+<% } %>
+<div class="wrap" id="pageContent" data-title="<%= typeof title !== 'undefined' ? title : '' %>" data-active="<%= typeof active !== 'undefined' ? active : '' %>" data-page="<%= typeof bodyDataPage !== 'undefined' ? bodyDataPage : '' %>">
